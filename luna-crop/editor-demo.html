@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luna Crop · Shopify demo</title>
+<link rel="stylesheet" href="editor-demo.css">
+</head>
+<body>
+<main class="demo" role="img" aria-label="Animated demo: remove an object and background, then drag the product image into Shopify.">
+<section class="editor">
+<header class="title-bar"><span><img src="../favicon-2.webp" alt=""> Luna Crop</span><span>−　□　×</span></header>
+<nav class="bar" aria-label="Editor menu"><span>☰</span><span>⚙</span><span>🔗</span><span>＋</span></nav>
+<div class="canvas"><div class="welcome"><img src="../favicon-2.webp" alt=""><span data-en="Drag & drop or paste an image to start."></span></div><div class="scene" hidden>
+<svg class="product" viewBox="0 0 360 290" aria-label="Pair of handmade slippers resting side by side"><defs><linearGradient id="felt" x2="1" y2="1"><stop stop-color="#dcc2a4"/><stop offset="1" stop-color="#a48063"/></linearGradient><pattern id="stitches" width="7" height="7" patternUnits="userSpaceOnUse"><path d="m1 2 3 2" stroke="#fff1da" stroke-width=".7" opacity=".5"/></pattern><g id="slipper"><path d="M30 245Q10 212 21 162L27 60Q30 18 76 16q48 1 51 46l7 107q12 61-9 79-45 32-95-3Z" fill="#8b6649" stroke="#73523b" stroke-width="2"/><path d="M33 236Q15 210 27 158L32 59q3-35 44-36 40 1 45 38l7 108q10 54-8 71-41 26-87-4Z" fill="#ddc4a1"/><path d="M28 151 32 59q3-35 44-36 40 1 45 38l7 95q-45-38-100-5Z" fill="url(#felt)" stroke="#9b785b" stroke-width="2"/><path d="M28 151 32 59q3-35 44-36 40 1 45 38l7 95q-45-38-100-5Z" fill="url(#stitches)"/><path d="M36 145q42-27 85 3M38 233q38 23 76 1M37 123l3-62q3-29 36-30 33 0 37 31l6 61" fill="none" stroke="#fff0d6" stroke-width="2.5" stroke-dasharray="4 5"/><path d="m67 75 9 8 9-8-9 23Z" fill="#a75651"/><text x="77" y="198" text-anchor="middle" font-family="Georgia" font-style="italic" font-size="12" fill="#8d6a4e">handmade</text></g></defs><use href="#slipper" transform="translate(12 6)"/><use href="#slipper" transform="translate(192 6)"/></svg>
+<svg class="plant" viewBox="0 0 260 190" aria-label="Paper slipper pattern with scissors"><defs><linearGradient id="pattern-paper" x2="1" y2="1"><stop stop-color="#fffdf4"/><stop offset="1" stop-color="#ddd5bf"/></linearGradient></defs><path d="m29 22 201-7 12 158-203 9Z" fill="#543d26" opacity=".15"/><path d="m24 16 201-7 12 158-203 9Z" fill="url(#pattern-paper)" stroke="#b7ae98" stroke-width="1.5"/><g transform="translate(53 27) rotate(-3)"><path d="M15 112Q4 91 13 69L18 26Q21 6 43 5q25 0 28 23l6 50q5 27-7 38-30 17-55-4Z" fill="none" stroke="#746c5e" stroke-width="1.5"/><path d="M21 109Q12 90 20 70L24 28Q26 13 43 12q19 0 22 18l5 48q5 24-5 32-24 14-44-1Z" fill="none" stroke="#99917f" stroke-width="1" stroke-dasharray="3 3"/><path d="M44 17v91m-5-86 5-6 5 6m-10 79 5 7 5-7M10 66h71" fill="none" stroke="#aaa18e" stroke-width="1"/><text x="44" y="55" text-anchor="middle" font-family="Arial" font-size="7" fill="#827763">37 / 38</text><path d="M98 26q28-26 47 0l4 49q-24-14-51 0Z" fill="none" stroke="#746c5e" stroke-width="1.5"/><path d="M104 28q22-20 35 0l4 38q-18-9-39 0Z" fill="none" stroke="#99917f" stroke-width="1" stroke-dasharray="3 3"/></g><g transform="translate(145 103) rotate(-30)"><path d="M0 0-9-75q-7 23 0 75Zm4 0 22-72q3 23-15 75Z" fill="#c4cbd0" stroke="#6f7c81" stroke-width="1.5"/><path d="m-5-5-2-57M10-3 23-57" stroke="#f5f8f9" stroke-width="1.2"/><path d="M-3 2q-14 9-15 20m25-18q13 8 13 22" fill="none" stroke="#414d48" stroke-width="7"/><ellipse cx="-18" cy="28" rx="12" ry="17" fill="none" stroke="#374c45" stroke-width="8"/><ellipse cx="22" cy="32" rx="12" ry="17" fill="none" stroke="#374c45" stroke-width="8"/><circle cx="3" cy="1" r="6" fill="#929c9c" stroke="#5d6868" stroke-width="1.5"/><path d="m0 1h6" stroke="#536361" stroke-width="1.5"/></g></svg>
+</div></div>
+<div class="tools"><span>⌗</span><span>A</span><span>⛶</span><span>✎</span><span>⌫</span><span>➜</span><span>⟳</span><span>⇆</span></div>
+<div class="object-tools" hidden><span id="merge">Merge</span><span id="delete-object">Delete</span></div>
+<div class="tools"><span id="background">🧽 Remove Background</span><span>🔎 Restore Details</span></div>
+<div class="formats"><span>PNG</span><span>JPEG</span><span>WebP</span></div>
+<div class="actions"><span>📋 Copy</span><span id="move">↔️ Move</span><span>💾 Save</span><span>✂️ Capture</span><span>📷 Camera</span><span>🧽 Erase</span><span id="objects">🛸 Lift</span></div>
+<div class="status"></div>
+</section>
+<section class="shopify" hidden><header class="shop-bar"><b>▣</b> <strong>shopify</strong>　 <small>⌕ Search</small></header><div class="shop-body"><h2><span data-en="← Handmade felt slippers"></span><span class="product-state" data-en="Active"></span></h2><div class="card"><strong data-en="Title"></strong><div class="field" data-en="Handmade felt slippers"></div><div class="description-editor"><header>Paragraph　⌄　<b>B</b>　<i>I</i>　☷　↗</header><p data-en="Hand-stitched felt slippers with soft leather soles."></p></div></div><div class="card media"><strong>Media</strong><div class="drop"><span class="upload-prompt"><b data-en="Upload new"></b> <span data-en="Select existing"></span><small data-en="Accepts images, videos, or 3D models"></small></span></div></div><span class="saved" hidden data-en="✓ Product image added"></span></div></section>
+<div class="ghost" hidden></div><svg class="cursor" viewBox="0 0 24 28" fill="white" stroke="#30445b" stroke-width="1.5"><path d="M3 2v21l6-6 5 9 4-2-5-9h8Z"/></svg>
+</main>
+<script src="editor-demo.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<!-- Shared camera component for Ceres Assistant and Image Editor. Copy camera.html, camera.js and camera.css together. -->
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Camera Window</title>
+	<link rel="stylesheet" href="camera.css">
+	<script defer src="camera.js"></script>
+</head>
+<body class="camera-popup">
+	<div class="camera-view">
+		<video id="camera-preview" autoplay playsinline muted aria-label="Camera preview"></video>
+<p id="camera-status" role="status" aria-live="polite">Opening camera…</p>
+	</div>
+	<div class="camera-controls">
+		<div class="camera-buttons">
+			<button id="take-photo-button" type="button" aria-label="Take photo" disabled></button>
+			<button id="switch-camera-button" type="button" aria-label="Switch camera" title="Switch camera" disabled>
+				<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 6.1A8 8 0 0 1 20 12M4 12a8 8 0 0 0 13.9 5.9"/></svg>
+			</button>
+		</div>
+	</div>
+</body>
+</html>

@@ -1,0 +1,100 @@
+{
+	"windows_store": {
+		"identity": "pa-andreas.LunaOfflineAIImageEditor",
+		"publisher": "CN=F1AF30A8-BC0B-42CE-B94D-1E072EDC5792",
+		"publisher_display_name": "pa-andreas",
+		"display_name": "Local AI Image Editor / Luna Crop",
+		"app_display_name": "Luna Crop"
+	},
+	"id": "/luna-crop/www/index-2.html",
+	"name": "Luna Crop",
+	"short_name": "Luna Crop",
+	"summary": "Crop, resize, convert and bulk edit images locally",
+	"homepage_url": "https://libandreas.github.io/luna-crop/",
+	"privacy_policy_url": "https://libandreas.github.io/luna-crop/web/privacy-policy.html",
+	"description": "Crop, resize and convert images in your browser, individually or in batches.",
+	"start_url": "www/index-2.html",
+	"scope": "www/index-2.html",
+	"display": "standalone",
+	"launch_handler": {
+		"client_mode": "focus-existing"
+	},
+	"file_handlers": [
+		{
+			"action": "www/index-2.html",
+			"accept": {
+				"image/jpeg": [
+					".jpg",
+					".jpeg",
+					".jfif"
+				],
+				"image/png": [
+					".png"
+				],
+				"image/gif": [
+					".gif"
+				],
+				"image/webp": [
+					".webp"
+				],
+				"image/bmp": [
+					".bmp"
+				],
+				"image/svg+xml": [
+					".svg"
+				],
+				"image/avif": [
+					".avif"
+				],
+				"image/x-icon": [
+					".ico"
+				]
+			}
+		}
+	],
+	"icons": [
+		{
+			"src": "favicon-2-71.png",
+			"sizes": "71x71",
+			"type": "image/png",
+			"purpose": "any"
+		},
+		{
+			"src": "favicon-2-150.png",
+			"sizes": "150x150",
+			"type": "image/png",
+			"purpose": "any"
+		},
+		{
+			"src": "favicon-2-300.png",
+			"sizes": "300x300",
+			"type": "image/png",
+			"purpose": "any"
+		},
+		{
+			"src": "favicon-2-192.png",
+			"sizes": "192x192",
+			"type": "image/png",
+			"purpose": "any"
+		},
+		{
+			"src": "favicon-2-512.png",
+			"sizes": "512x512",
+			"type": "image/png",
+			"purpose": "any"
+		},
+		{
+			"src": "favicon-2-192.png",
+			"sizes": "192x192",
+			"type": "image/png",
+			"purpose": "maskable"
+		},
+		{
+			"src": "favicon-2-512.png",
+			"sizes": "512x512",
+			"type": "image/png",
+			"purpose": "maskable"
+		}
+	],
+	"version": "26.12.1"
+}

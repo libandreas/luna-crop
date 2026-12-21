@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en-US">
+
+<head>
+	<script src="tab-2.js"></script>
+	<title>Luna Crop</title>
+	<meta name="description" content="Crop, resize and convert images in your browser, individually or in batches.">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta charset="UTF-8">
+
+	<!-- Main scripts -->
+	<script defer src="view-2.js"></script>
+	<script defer src="ide-2.js"></script>
+	<link rel="stylesheet" href="view-2.css">
+
+	<script defer src="../common/message-manager.js"></script>
+	<script defer src="../common/message-manager-review.js"></script>
+	<script defer src="../common/message-manager-news.js"></script>
+	<script defer src="../common/check-sidebar-version.js"></script>
+
+	<!-- Storage adapter for unified storage interface -->
+	<script src="../common/storage-adapter.js"></script>
+	<link rel="stylesheet" href="api-manager-2.css">
+
+	<!-- Error Handler -->
+	<script async src="../common/functions.js"></script>
+	<script defer src="../common/errors-handler.js"></script>
+	<script defer src="../service-worker-pwa-ui.js"></script>
+	<link rel="stylesheet" href="../common/errors-handler.css">
+
+	<!-- Favicon -->
+	<link rel="icon" href="../favicon-2-192.png" type="image/png">
+	<link rel="shortcut icon" href="../favicon-2-192.png" type="image/png">
+	<link rel="apple-touch-icon" href="../favicon-2-192.png">
+
+	<script defer src="worker-loader.js"></script>
+	<!-- Not in Chrome Build Start -->
+	<!-- Not in Chrome Build End -->
+
+	<!-- Canvas editor -->
+	<script defer src="image-metadata.js"></script>
+	<script defer src="background-removal.js"></script>
+	<script defer src="canvas.js"></script>
+	<script defer src="object-detection.js"></script>
+	<script defer src="eraser.js"></script>
+	<link rel="stylesheet" href="canvas.css">
+	<meta property="og:image" content="https://libandreas.github.io/luna-crop/favicon-2-facebook.webp">
+
+	<!-- Not in Chrome Build Start -->
+	<link rel="manifest" href="../manifest-2.webmanifest">
+	<script defer src="../common/java-drop.js"></script>
+	<!-- Not in Chrome Build End -->
+</head>
+
+<body class="with-chat" id="chat-body">
+	<!-- Drop box -->
+	<div id="drop-screen"></div>
+
+	<div id="usage-limit-screen" class="ufo-login-overlay" style="display:none">
+		<div class="ufo-login-popup">
+			<div id="usage-purchase-view">
+				<div class="ufo-login-header">
+					<div class="ufo-error-icon">🔑</div>
+					<h3 class="ufo-login-title">Free usage has ended</h3>
+					<h4>Your free usage resets on <span data-usage-reset-time></span>.<span data-usage-wait> Please wait for your reset or upgrade for unlimited use.</span></h4>
+				</div>
+				<div class="ufo-login-buttons">
+					<div class="ufo-login-main-buttons">
+						<button type="button" data-usage-submit-license class="login-btn white" style="width:100%;max-width:none"><span aria-hidden="true">🔑</span> Enter a License</button>
+						<!-- To restore purchases, remove the button above and uncomment the original layout below. -->
+						<!--
+						<a data-usage-purchase-link class="login-btn primary" target="_blank" rel="noopener noreferrer">
+							<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0"><path d="M12 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0Zm-.007 5.12c4.48 0 5.995 3.025 6.064 4.744h-3.239c-.069-.962-.897-2.406-2.896-2.406-2.136 0-3.514 1.857-3.514 4.126 0 2.27 1.378 4.125 3.514 4.125 1.93 0 2.758-1.512 3.103-3.025h-3.103v-1.238h6.509v6.327h-2.855v-3.989c-.207 1.444-1.102 4.264-4.617 4.264-3.516 0-5.584-2.82-5.584-6.326 0-3.645 2.276-6.602 6.618-6.602z"/></svg>
+							Purchase license
+						</a>
+						<button type="button" data-usage-submit-license class="login-btn white"><span aria-hidden="true">🔑</span> Enter a License</button>
+						-->
+					</div>
+				</div>
+				<div class="ufo-login-header">
+					<h4>The license key includes unlimited use and free updates.</h4>
+				</div>
+			</div>
+			<button type="button" class="ufo-login-close close-popup" id="close-usage-limit-screen">❌</button>
+		</div>
+	</div>
+
+
+	<!-- Combined Settings box -->
+	<div id="settingsdiv">
+		<div class="custom-api-box">
+			<div class="historybox">
+
+				<!-- Overlay Settings Section -->
+				<div class="settings-section">
+					<h4>Editor settings</h4>
+					<div class="form-group">
+						<label class="checkbox-label">
+							<input type="checkbox" id="overlay-images-checkbox" checked>
+							<span>Enable overlay images on canvas</span>
+						</label>
+					</div>
+					<div class="api-info">
+						<p>When enabled, images will be inserted on a separate layer for merging within the current
+							image.</p>
+					</div>
+				</div>
+
+				<!-- License Key Section -->
+				<div class="settings-section">
+					<h4>License key</h4>
+					<p>Paste your purchased license key.</p>
+					<div class="form-group">
+						<!-- <label for="license-key-input">License Key:</label> -->
+						<input type="text" id="license-key-input" class="api-input" placeholder="Enter your license key">
+					</div>
+					<div class="api-info">
+						<p><small>Status: <span id="license-key-status">Not found</span></small></p>
+					</div>
+				</div>
+
+				<div class="settings-section">
+					<h4>UI Zoom</h4>
+					<p>Adjust the interface size.</p>
+					<div id="ui-zoom-controls" class="button-row" role="group" aria-label="UI Zoom">
+						<button type="button" id="ui-zoom-out" class="btn secondary-btn" aria-label="Zoom out" title="Zoom out" disabled>−</button>
+						<output id="ui-zoom-value" aria-live="polite">100%</output>
+						<button type="button" id="ui-zoom-in" class="btn secondary-btn" aria-label="Zoom in" title="Zoom in" disabled>+</button>
+					</div>
+				</div>
+
+			</div>
+
+		</div>
+	</div>
+
+	<!-- Canvas box -->
+	<div id="mobile-block" aria-hidden="true"></div>
+	<ul id="nav" aria-label="Main Menu">
+		<li class="filter-menu-item"><button id="open-menu-button" type="button" title="Open image">🎨 Open</button></li>
+		<li class="filter-menu-item"><button id="crop-menu-button" type="button" data-canvas-action="crop-btn" title="Crop">✏️ Crop</button></li>
+		<li class="filter-menu-item"><button id="text-menu-button" type="button" data-canvas-action="text-btn" title="Add Text">🔤 Add Text</button></li>
+		<li class="filter-menu-item"><button id="resize-menu-button" type="button" data-canvas-action="resize-btn" title="Resize">↔️ Resize</button></li>
+		<li class="filter-menu-item"><button id="arrow-menu-button" type="button" data-canvas-action="arrow-btn" title="Add Arrows">➡️ Add Arrows</button></li>
+		<li class="filter-menu-item"><button id="color-to-alpha-menu-button" type="button" data-canvas-action="color-to-alpha-btn" title="Color to Alpha">🎨 Color to Alpha</button></li>
+		<li class="filter-menu-item"><button id="brush-menu-button" type="button" data-canvas-action="brush-btn" title="Brush">🖌️ Brush</button></li>
+		<li class="filter-menu-item"><button id="rotate-menu-button" type="button" data-canvas-action="rotate-btn" title="Rotate">🔄 Rotate</button></li>
+		<li class="filter-menu-item"><button id="mirror-menu-button" type="button" title="Mirror">🪞 Mirror</button></li>
+		<li class="filter-menu-item">
+			<button id="filter-menu-trigger" type="button" aria-expanded="false" aria-controls="model-select-image-canvas">🌙 Select Filter <span aria-hidden="true">⌄</span></button>
+			<div id="model-select-image-canvas" class="filter-menu-options" inert>
+				<div>
+					<button type="button" data-filter="exposure-plus">Exposure (+)</button>
+					<button type="button" data-filter="exposure-minus">Exposure (-)</button>
+					<button type="button" data-filter="highlights-plus">Highlights (+)</button>
+					<button type="button" data-filter="highlights-minus">Highlights (-)</button>
+					<button type="button" data-filter="shadows-plus">Shadows (+)</button>
+					<button type="button" data-filter="shadows-minus">Shadows (-)</button>
+					<button type="button" data-filter="contrast-plus">Contrast (+)</button>
+					<button type="button" data-filter="contrast-minus">Contrast (-)</button>
+					<button type="button" data-filter="brightness-plus">Brightness (+)</button>
+					<button type="button" data-filter="brightness-minus">Brightness (-)</button>
+					<button type="button" data-filter="temperature-plus">Temperature (+)</button>
+					<button type="button" data-filter="temperature-minus">Temperature (-)</button>
+					<button type="button" data-filter="tint-plus">Tint (+)</button>
+					<button type="button" data-filter="tint-minus">Tint (-)</button>
+					<button type="button" data-filter="vibrance-plus">Vibrance (+)</button>
+					<button type="button" data-filter="vibrance-minus">Vibrance (-)</button>
+					<button type="button" data-filter="clarity-plus">Clarity (+)</button>
+					<button type="button" data-filter="clarity-minus">Clarity (-)</button>
+					<button type="button" data-filter="sharpen-plus">Sharpen (+)</button>
+					<button type="button" data-filter="sharpen-minus">Sharpen (-)</button>
+					<button type="button" data-filter="denoise-plus">Denoise (+)</button>
+					<button type="button" data-filter="denoise-minus">Denoise (-)</button>
+					<button type="button" data-filter="grayscale">Grayscale</button>
+					<button type="button" data-filter="sepia">Sepia</button>
+					<button type="button" data-filter="invert">Invert</button>
+				</div>
+			</div>
+		</li>
+		<li class="filter-menu-item">
+			<button id="social-resize-trigger" type="button" aria-expanded="false" aria-controls="resize-menu-options">↔️ Resize / Social Media <span aria-hidden="true">⌄</span></button>
+			<div id="resize-menu-options" class="filter-menu-options" inert>
+				<div></div>
+			</div>
+		</li>
+		<li class="filter-menu-item">
+			<button id="save-as-menu-trigger" type="button" aria-expanded="false" aria-controls="save-as-menu-options">💾 Save As <span aria-hidden="true">⌄</span></button>
+			<div id="save-as-menu-options" class="filter-menu-options" inert>
+				<div>
+					<button class="menu-format-option" type="button" data-format="png">PNG</button>
+					<button class="menu-format-option" type="button" data-format="jpeg">JPEG</button>
+					<button class="menu-format-option" type="button" data-format="webp">WebP</button>
+				</div>
+			</div>
+		</li>
+		<li class="filter-menu-item"><button id="remove-background-menu-button" type="button" data-canvas-action="remove-background-btn" title="Remove background">🌅 Remove background</button></li>
+		<li class="filter-menu-item"><button id="upscale-menu-button" type="button" data-canvas-action="upscale-btn" title="Restore Details">🔍 Restore Details</button></li>
+		<li class="filter-menu-item"><button id="erase-menu-button" type="button" data-canvas-action="erase-btn" title="Magic Eraser">🧽 Magic Eraser</button></li>
+		<li class="filter-menu-item"><button id="move-objects-menu-button" type="button" data-canvas-action="move-objects-btn" title="Lift Objects">🛸 Lift Objects</button></li>
+		<li class="filter-menu-item"><button id="remove-metadata-button" type="button" disabled>🏷️ Remove metadata</button></li>
+		<li class="filter-menu-item"><button type="button" data-canvas-action="batch-button">📦 Bulk Edit</button></li>
+		<li class="filter-menu-item"><button id="settings-menu-button" type="button" data-canvas-action="settings-button" title="License">⚙️ License</button></li>
+		<!-- <li><a target="_blank" href="https://andreaspa.gumroad.com/l/luna">🔗 Purchase License</a></li> -->
+		<li class="filter-menu-item"><a href="https://apps.microsoft.com/detail/9PJ4VB0J890K" target="_blank" rel="noopener" id="share-menu-button" title="Share App">🔗 Share App</a></li>
+	</ul>
+
+	<div id="canvasdiv">
+		<div id="container-canvas" class="container-canvas">
+			<input type="file" id="file-input" accept="image/*" multiple>
+
+			<div id="image-placeholder" class="image-placeholder">
+				<div class="placeholder-content">
+					<div class="placeholder-icon"><img src="../favicon-2.png"></div>
+					<p>
+						Drag & drop or paste an image to start.
+					</p>
+				</div>
+				<canvas id="image-canvas"></canvas>
+
+				<div class="history-controls">
+					<button id="undo-btn" class="history-btn" disabled>
+						<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M19 12H5M11 6L5 12L11 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+						</svg>
+					</button>
+					<button id="redo-btn" class="history-btn" disabled>
+						<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M5 12H19M13 6L19 12L13 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+						</svg>
+					</button>
+				</div>
+			</div>
+
+			<div id="image-tools" class="image-tools">
+				<button class="tool-btn" id="crop-btn" title="Crop">
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M7 3V17H21M3 7H17V21" />
+					</svg>
+				</button>
+				<button class="tool-btn" id="collapse-btn" title="Collapse" aria-label="Collapse">
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M12 2V8M8 5L12 9L16 5M4 12H20M12 22V16M8 19L12 15L16 19" />
+					</svg>
+				</button>
+				<button class="tool-btn" id="text-btn" title="Add Text">
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M5 20L12 4L19 20M8 14H16" />
+					</svg>
+				</button>
+				<button class="tool-btn" id="resize-btn" title="Resize">
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M9 4H4V9M4 4L10 10M15 4H20V9M20 4L14 10M9 20H4V15M4 20L10 14M15 20H20V15M20 20L14 14" />
+					</svg>
+				</button>
+				<button class="tool-btn" id="color-to-alpha-btn" title="Color to Alpha">
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M14 5L19 10M16.5 2.5L21.5 7.5L10.5 18.5H5.5V13.5L16.5 2.5ZM5.5 18.5L3 21" />
+					</svg>
+				</button>
+				<button class="tool-btn" id="brush-btn" title="Brush">
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M14 4L20 10L12 18L6 12L14 4ZM6 12C3 13 3 16 3 19C4.5 17.5 7 19 8 16" />
+					</svg>
+				</button>
+				<button class="tool-btn" id="arrow-btn" title="Add Arrows">
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M4 12H20M14 6L20 12L14 18" />
+					</svg>
+				</button>
+				<button class="tool-btn" id="rotate-btn" title="Rotate">
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M20 11A8 8 0 1 0 18 17M20 4V11H13" />
+					</svg>
+				</button>
+			</div>
+
+			<div id="model-selector" class="model-selector">
+				<div class="model-action-row">
+					<button class="tool-btn model-action-btn" id="remove-background-btn" title="Remove background"><span class="btn-canvas-icon" aria-hidden="true">🌅</span> Remove background</button>
+					<button class="tool-btn model-action-btn" id="upscale-btn" title="Restore Details"><span class="btn-canvas-icon" aria-hidden="true">🔍</span> Restore Details</button>
+				</div>
+			</div>
+
+			<div id="prompt-section" class="prompt-section">
+				<div class="format-selection">
+					<div class="format-options">
+						<div class="format-option selected" data-format="png">
+							<div class="format-name">PNG</div>
+						</div>
+						<div class="format-option" data-format="jpeg">
+							<div class="format-name">JPEG</div>
+						</div>
+						<div class="format-option" data-format="webp">
+							<div class="format-name">WebP</div>
+						</div>
+					</div>
+				</div>
+				<div class="prompt-actions">
+					<div class="save-button-group">
+						<button id="copy-btn" class="btn-canvas">
+							<span class="btn-canvas-icon" aria-hidden="true">📋</span>
+							<span class="btn-canvas-label">Copy</span>
+						</button>
+						<!-- Retired drag icon: <span class="btn-canvas-icon" aria-hidden="true">↔️</span>
+						<img id="move-drag-image" alt="" draggable="true" aria-hidden="true"> -->
+<button id="move-image-btn" class="btn-canvas" type="button" aria-label="Move image" title="Drag this image to the main tab">
+							<span class="btn-canvas-icon" aria-hidden="true">↔️</span>
+							<span class="btn-canvas-label">Move</span>
+							<img id="move-drag-image" alt="" draggable="true" aria-hidden="true">
+						</button>
+						<button id="save-btn" class="btn-canvas" type="button" aria-label="Save As" title="Save as with selected format">
+							<span class="btn-canvas-icon" aria-hidden="true">💾</span>
+							<span class="btn-canvas-label">Save</span>
+						</button>
+
+						<button id="screenshot-btn" class="btn-canvas not-in-vscode" type="button" aria-label="Capture" title="Capture and crop part of a screen">
+							<span class="btn-canvas-icon" aria-hidden="true">✂️</span>
+							<span class="btn-canvas-label">Capture</span>
+						</button>
+						<button id="camera-btn" class="btn-canvas not-in-vscode" type="button" aria-label="Camera" title="Take a photo">
+							<span class="btn-canvas-icon" aria-hidden="true">📷</span>
+							<span class="btn-canvas-label">Camera</span>
+						</button>
+						<!-- Legacy Insert disabled.
+						<button id="insert-btn" class="btn-canvas" aria-label="Insert Image" title="Place the image in the caret position">
+							<span class="btn-canvas-icon" aria-hidden="true">🏹</span>
+							<span class="btn-canvas-label">Insert</span>
+						</button>
+						-->
+						<button id="erase-btn" class="btn-canvas" type="button" aria-label="Magic Eraser" title="Magic Eraser" aria-pressed="false">
+							<span class="btn-canvas-icon" aria-hidden="true">🧽</span>
+							<span class="btn-canvas-label">Erase</span>
+						</button>
+						<button id="move-objects-btn" class="btn-canvas btn-canvas-copy-text" type="button" aria-label="Lift Objects" title="Lift Objects">
+							<span class="btn-canvas-icon" aria-hidden="true">🛸</span>
+							<span class="btn-canvas-label">Lift</span>
+						</button>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div id="container">
+
+		<form class="col-3" id="chat-form" method="POST" enctype="multipart/form-data">
+			<div id="top-bar">
+				<button type="button" id="menud" title="Main Menu" aria-label="Main Menu" aria-controls="nav" aria-expanded="false"><img src="menu_weather.png" alt="" width="17" height="17"> <span class="desktop">Menu</span></button>
+				<button type="button" id="menux" title="Close menu" aria-label="Close menu" aria-controls="nav" aria-expanded="true"><span aria-hidden="true">❌</span> <span class="desktop">Menu</span></button>
+				<a id="batch-button" href="bulk-edit.html" target="_blank" title="Batch / Bulk Editor" aria-label="Batch / Bulk Editor">📦 <span class="desktop">Batch / Bulk Editor</span></a>
+				<a id="settings-button">⚙️ <span class="desktop">Settings</span></a>
+				<a href="https://apps.microsoft.com/detail/9PJ4VB0J890K" target="_blank" rel="noopener" id="share-button" title="Share App">🔗 <span class="desktop">Share App</span></a>
+				<a id="new-image-top-bar-button"><span style="display: inline-block;">➕</span> <span class="desktop">New Image</span></a>
+			</div>
+
+		</form>
+
+	</div>
+	<script data-goatcounter="https://pa-andreas.goatcounter.com/count" src="goatcounter.js"></script>
+</body>
+
+</html>

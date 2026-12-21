@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Bulk Editor | Luna Crop</title>
+	<link rel="icon" href="../favicon-2-192.png">
+	<link rel="stylesheet" href="view-2.css">
+	<link rel="stylesheet" href="api-manager-2.css">
+	<link rel="stylesheet" href="../common/errors-handler.css">
+	<link rel="stylesheet" href="bulk-edit.css">
+	<script src="tab-2.js"></script>
+	<script src="../common/storage-adapter.js"></script>
+	<script defer src="../common/functions.js"></script>
+	<script defer src="../common/errors-handler.js"></script>
+	<script defer src="../common/message-manager.js"></script>
+	<script defer src="../common/message-manager-review.js"></script>
+	<script defer src="worker-loader.js"></script>
+	<script defer src="image-metadata.js"></script>
+	<script defer src="background-removal.js"></script>
+	<script defer src="bulk-images.js"></script>
+	<script defer src="bulk-edit.js"></script>
+	<script defer src="../common/access.js" data-folder-access="single"></script>
+</head>
+<body>
+	<main id="settingsdiv" class="bulk-page">
+		<div class="custom-api-box">
+			<div class="historybox" id="batch-content">
+				<div class="settings-section">
+					<div class="batch-folder-controls">
+						<button type="button" id="batch-folder" class="btn secondary-btn" disabled>📁 Connect folder</button>
+						<button type="button" id="batch-revoke" class="btn secondary-btn" disabled><span aria-hidden="true">🔌</span> Revoke</button>
+					</div>
+					<section id="batch-actions" aria-labelledby="batch-actions-title">
+						<h4 id="batch-actions-title">Select bulk actions</h4>
+						<label class="checkbox-label"><input type="checkbox" id="batch-resize"> Resize</label>
+						<fieldset class="batch-dimensions" id="batch-resize-options" aria-label="Resize" disabled>
+							<div>
+								<div class="batch-dimension-labels">
+									<label for="batch-resize-width">Width (px)</label>
+									<label class="checkbox-label"><input type="checkbox" id="batch-width-auto" aria-label="Auto width"> Auto</label>
+								</div>
+								<input class="api-input" type="number" min="1" value="800" id="batch-resize-width">
+							</div>
+							<div>
+								<div class="batch-dimension-labels">
+									<label for="batch-resize-height">Height (px)</label>
+									<label class="checkbox-label"><input type="checkbox" id="batch-height-auto" aria-label="Auto height" checked> Auto</label>
+								</div>
+								<input class="api-input" type="number" min="1" id="batch-resize-height" disabled>
+							</div>
+						</fieldset>
+						<label class="checkbox-label"><input type="checkbox" id="batch-crop"> Crop</label>
+						<fieldset id="batch-crop-options" aria-label="Crop" disabled>
+							<div class="batch-crop-modes">
+								<label><input type="radio" name="batch-crop-mode" value="ratio"> Aspect ratio</label>
+								<label><input type="radio" name="batch-crop-mode" value="fixed" checked> Fixed size</label>
+							</div>
+							<div class="batch-dimensions" id="batch-crop-size">
+								<label>Width (px)<input name="cropWidth" class="api-input" type="number" min="1" value="1200"></label>
+								<label>Height (px)<input name="cropHeight" class="api-input" type="number" min="1" value="900"></label>
+							</div>
+							<label id="batch-crop-ratio">Ratio <select name="cropRatio" class="api-input">
+								<option>1:1</option><option selected>4:3</option><option>3:4</option>
+								<option>16:9</option><option>9:16</option><option>21:9</option>
+							</select></label>
+							<label>Position <select name="cropPosition" class="api-input"><option>Center</option><option>Left</option><option>Right</option><option>Top</option><option>Bottom</option></select></label>
+						</fieldset>
+						<label class="checkbox-label"><input type="checkbox" id="batch-convert"> Convert</label>
+						<fieldset id="batch-format" aria-label="Convert" disabled>
+							<div class="radio-group" role="radiogroup" aria-label="Output format">
+								<label class="radio-option"><input type="radio" name="batch-format" value="jpeg" checked> JPEG</label>
+								<label class="radio-option"><input type="radio" name="batch-format" value="webp"> WebP</label>
+								<label class="radio-option"><input type="radio" name="batch-format" value="png"> PNG</label>
+								<label class="radio-option"><input type="radio" name="batch-format" value="tiff"> TIFF</label>
+								<label class="radio-option"><input type="radio" name="batch-format" value="ico"> ICO</label>
+							</div>
+							<label class="checkbox-label"><input type="checkbox" id="batch-change-extension"> Also change the filename extension</label>
+							<div id="batch-original-file" class="radio-group" role="radiogroup" aria-label="Original file">
+								<label class="radio-option"><input type="radio" name="batch-original-file" value="keep" checked> Keep original file</label>
+								<label class="radio-option"><input type="radio" name="batch-original-file" value="delete"> Delete original file</label>
+							</div>
+						<label id="batch-jpeg-quality" hidden>JPEG quality (%)
+							<input name="jpegQuality" type="number" class="api-input" min="1" max="100" value="85">
+						</label>
+						<label id="batch-webp-lossless" class="checkbox-label" hidden>
+							<input name="webpLossless" type="checkbox" checked> Lossless WebP
+						</label>
+						<label id="batch-webp-quality" hidden>WebP quality (%)
+							<input name="webpQuality" type="number" class="api-input" min="1" max="100" value="80">
+						</label>
+						</fieldset>
+						<label class="checkbox-label"><input type="checkbox" id="batch-remove-metadata"> Remove metadata</label>
+						<label class="checkbox-label"><input type="checkbox" id="batch-remove-background"> Remove background (AI)</label>
+					</section>
+					<div id="batch-preview">
+						<p id="batch-preview-status" role="status">Connect a folder to see images.</p>
+						<div id="batch-images" aria-label="Image previews" role="region"></div>
+					</div>
+					<output id="batch-progress" class="api-input" aria-live="polite">Waiting...</output>
+					<div class="button-row" id="batch-run-controls">
+						<button type="button" class="btn secondary-btn" id="batch-stop" hidden><span aria-hidden="true">🛑</span> Stop</button>
+						<button type="button" class="btn secondary-btn" id="batch-dry-run"><span aria-hidden="true">🔍</span> Dry Run</button>
+						<button type="button" class="btn secondary-btn" id="batch-save"><span aria-hidden="true">⚡</span> Run</button>
+					</div>
+					<p><em>* Backup original images before clicking Run.</em></p>
+				</div>
+			</div>
+		</div>
+	</main>
+	<script data-goatcounter="https://pa-andreas.goatcounter.com/count" src="goatcounter.js"></script>
+</body>
+</html>
