@@ -2427,7 +2427,10 @@ document.addEventListener('DOMContentLoaded', async function () {
 		if (!currentImage) return;
 		const closing = cropMode && cropOverlayMode === 'collapse';
 		exitAllToolModes();
-		if (!closing) enableCropMode('collapse');
+		if (!closing) {
+			enableCropMode('collapse');
+			trigger_notice('Please drag to select a strip. Confirm to remove the red area and close the gap.');
+		}
 	});
 
 	document.getElementById('text-btn').addEventListener('click', () => {
