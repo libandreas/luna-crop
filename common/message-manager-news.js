@@ -93,7 +93,7 @@ async function checkRemoteVersionOnWindowLoad() {
 
 		const numericVersion = /^\d+(?:\.\d+)*$/;
 		if (!numericVersion.test(installedVersion)) return;
-		const response = await fetch('https://ceres-assistant.com/manifest-3.webmanifest', {
+		const response = await fetch(window.appVersionManifestUrl || 'https://ceres-assistant.com/manifest-3.webmanifest', {
 			cache: 'no-store',
 			signal: AbortSignal.timeout(10000)
 		});
