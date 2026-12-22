@@ -174,7 +174,9 @@ window.addEventListener('load', () => {
 				}
 				previewStatus.textContent = '';
 			} catch (error) {
-				if (version === scanVersion) trigger_error(`Could not read ${path}: ${error.message}`);
+				if (version !== scanVersion) return;
+				if (window.skipDeniedScanEntry?.(path, error)) continue;
+				trigger_error(`Could not read ${path}: ${error.message}`);
 			}
 		}
 	}
