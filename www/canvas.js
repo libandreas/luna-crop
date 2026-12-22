@@ -2360,6 +2360,47 @@ document.addEventListener('DOMContentLoaded', async function () {
 	// Try to recover previous session first
 	const recovered = loadStateFromStorage();
 
+	if (typeof window.desktopNextImage === 'function') {
+		let importing = false;
+		let notified = false;
+		async function openDesktopImages() {
+			notified = true;
+			if (importing) return;
+			importing = true;
+			try {
+				await sessionRecoveryComplete;
+				await canvasOverlayImagesReady;
+				while (notified) {
+					notified = false;
+					for (;;) {
+						const response = await window.desktopNextImage();
+						if (response.status === 204) break;
+						const filename = decodeURIComponent(response.headers.get('X-Image-Name') || '');
+						if (!filename) throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+						try {
+							if (!response.ok) throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+							const image = await response.blob();
+							showCanvasScreen();
+							await handleFiles([new File([image], filename, { type: image.type })], 'selected');
+						} catch (error) {
+							const message = document.createElement('span');
+							message.textContent = `${filename}: ${error.message}`;
+							console.error(`[Desktop] ${message.textContent} | code=${error.code}`);
+							trigger_error(message.innerHTML);
+						}
+					}
+				}
+			} catch (error) {
+				console.error(`[Desktop] open image failed | code=${error.code} | error=${error.message}`);
+				trigger_error(error.message);
+			} finally {
+				importing = false;
+			}
+		}
+		window.addEventListener('desktop-images-available', openDesktopImages);
+		void openDesktopImages();
+	}
+
 	if ('launchQueue' in window && 'LaunchParams' in window && 'files' in LaunchParams.prototype) {
 		launchQueue.setConsumer(async (launchParams) => {
 			await sessionRecoveryComplete;
