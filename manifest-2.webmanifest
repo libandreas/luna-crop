@@ -6,22 +6,22 @@
 		"display_name": "Local AI Image Editor / Luna Crop",
 		"app_display_name": "Luna Crop"
 	},
-	"id": "/luna-crop/www/index-2.html",
+	"id": "/luna-crop/www/index.html",
 	"name": "Luna Crop",
 	"short_name": "Luna Crop",
 	"summary": "Crop, resize, convert and bulk edit images locally",
 	"homepage_url": "https://libandreas.github.io/luna-crop/",
 	"privacy_policy_url": "https://libandreas.github.io/luna-crop/web/privacy-policy.html",
 	"description": "Crop, resize and convert images in your browser, individually or in batches.",
-	"start_url": "www/index-2.html",
-	"scope": "www/index-2.html",
+	"start_url": "www/index.html",
+	"scope": "www/index.html",
 	"display": "standalone",
 	"launch_handler": {
 		"client_mode": "focus-existing"
 	},
 	"file_handlers": [
 		{
-			"action": "www/index-2.html",
+			"action": "www/index.html",
 			"accept": {
 				"image/jpeg": [
 					".jpg",

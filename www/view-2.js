@@ -183,7 +183,7 @@ window.showLastOpenedScreen = showLastOpenedScreen;
 
 async function formerUpdateSpa() {
 	try {
-		const response = await fetch('https://libandreas.github.io/luna-crop/www/index-2.html', {
+		const response = await fetch('https://libandreas.github.io/luna-crop/www/index.html', {
 			method: 'GET',
 			cache: 'no-store'
 		});
