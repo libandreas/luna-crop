@@ -565,10 +565,9 @@ if (document.currentScript) document.addEventListener('DOMContentLoaded', () => 
 	const closeButton = document.getElementById('close-usage-limit-screen');
 	let refreshSequence = 0;
 
-	// Restore with the purchase button and APP_MARKETPLACE_PURCHASE_URL.
-	// for (const purchaseLink of screen.querySelectorAll('[data-usage-purchase-link]')) {
-	// 	purchaseLink.href = APP_MARKETPLACE_PURCHASE_URL;
-	// }
+	for (const purchaseLink of screen.querySelectorAll('[data-usage-purchase-link]')) {
+		purchaseLink.href = APP_MARKETPLACE_PURCHASE_URL;
+	}
 
 	for (const button of screen.querySelectorAll('[data-usage-submit-license]')) {
 		button.addEventListener('click', () => {
