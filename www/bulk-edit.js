@@ -338,7 +338,6 @@ window.addEventListener('load', () => {
 					let output = null;
 					let handled = false;
 					let pendingBackground = null;
-					const previewUsageKey = key + '/usage/' + encodeURIComponent(scannedFolder.name + '/' + entry.path);
 					if (save) {
 						// A closed sidebar may have committed the file before it updated the journal.
 						for (const [path, record] of journal) {
@@ -360,9 +359,8 @@ window.addEventListener('load', () => {
 						}
 					}
 					if (!handled) {
-						const paidPreview = save && cache && await cache.match(previewUsageKey);
 						checkFolder();
-						if (!paidPreview && !await checkUserUsage()) {
+						if (!await checkUserTrial()) {
 							button.dataset.state = '';
 							progress.textContent = completed + '/' + queue.length + ' · Stopped';
 							return;
@@ -494,8 +492,6 @@ window.addEventListener('load', () => {
 					}
 					checkFolder();
 					showBatchPreview(button,entry,output);
-					if (!save) await cache.put(previewUsageKey, new Response('1'));
-					else if (cache) await cache.delete(previewUsageKey);
 					button.dataset.state = 'done';
 					completed++;
 				} catch (error) {

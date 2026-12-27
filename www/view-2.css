@@ -1233,7 +1233,7 @@ select>option {
 	margin-bottom: 0;
 }
 
-#usage-limit-screen .ufo-login-main-buttons {
+#trial-license-screen .ufo-login-main-buttons {
 	flex-direction: row;
 }
 
@@ -2215,34 +2215,37 @@ img[data-status] {
 	color: inherit;
 }
 
-#usage-limit-screen {
+#trial-license-screen[hidden] {
+	display: none;
+}
+#trial-license-screen {
 	background: #3d4553;
 	-webkit-backdrop-filter: none;
 	backdrop-filter: none;
 	padding: 70px 16px 24px;
 	font-family: "Noto Sans", Arial, sans-serif;
 }
-#usage-limit-screen .ufo-login-header a[href^="mailto:"] {
+#trial-license-screen .ufo-login-header a[href^="mailto:"] {
 	color: white;
 	text-decoration: underline;
 }
 
-#usage-limit-screen .ufo-login-popup {
+#trial-license-screen .ufo-login-popup {
 	text-align: center;
 }
-#usage-limit-screen .ufo-login-header {
+#trial-license-screen .ufo-login-header {
 	text-align: center;
 }
-#usage-limit-screen .ufo-login-header > h4 {
+#trial-license-screen .ufo-login-header > h4 {
 	margin: 1em 0;
 }
-#usage-limit-screen .ufo-login-main-buttons {
+#trial-license-screen .ufo-login-main-buttons {
 	display: flex;
 	flex-flow: row nowrap;
 	justify-content: center;
 	gap: 12px;
 }
-#usage-limit-screen .ufo-login-main-buttons .login-btn {
+#trial-license-screen .ufo-login-main-buttons .login-btn {
 	box-sizing: border-box;
 	flex: 1 1 0;
 	min-width: 0;
@@ -2253,7 +2256,7 @@ img[data-status] {
 	text-transform: none;
 	letter-spacing: normal;
 }
-#usage-limit-screen .ufo-login-close {
+#trial-license-screen .ufo-login-close {
 	position: absolute;
 	top: 14px;
 	right: 14px;

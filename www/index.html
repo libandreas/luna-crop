@@ -13,7 +13,7 @@
 	<script defer src="ide-2.js"></script>
 	<link rel="stylesheet" href="view-2.css">
 
-	<script defer src="../common/message-manager.js"></script>
+	<script defer src="../common/message-manager-trial.js"></script>
 	<script defer src="../common/message-manager-review.js"></script>
 	<script defer src="../common/check-sidebar-version.js"></script>
 
@@ -55,13 +55,12 @@
 	<!-- Drop box -->
 	<div id="drop-screen"></div>
 
-	<div id="usage-limit-screen" class="ufo-login-overlay" style="display:none">
+	<div id="trial-license-screen" class="ufo-login-overlay" role="dialog" aria-modal="true" aria-labelledby="trial-license-title" hidden>
 		<div class="ufo-login-popup">
-			<div id="usage-purchase-view">
+			<div id="trial-purchase-view">
 				<div class="ufo-login-header">
 					<div class="ufo-error-icon">🔑</div>
-					<h3 class="ufo-login-title">Free usage has ended</h3>
-					<h4>Your free usage resets on <span data-usage-reset-time></span>.<span data-usage-wait> Please wait for your reset or upgrade for unlimited use.</span></h4>
+					<h3 id="trial-license-title" class="ufo-login-title"></h3>
 				</div>
 				<div class="ufo-login-buttons">
 					<div class="ufo-login-main-buttons">
@@ -73,10 +72,10 @@
 					</div>
 				</div>
 				<div class="ufo-login-header">
-					<h4>The license key includes unlimited use and free updates.</h4>
+					<h4>The license key provides permanent access and free updates.</h4>
 				</div>
 			</div>
-			<button type="button" class="ufo-login-close close-popup" id="close-usage-limit-screen">❌</button>
+			<button type="button" class="ufo-login-close close-popup" id="close-trial-license" aria-label="Close">❌</button>
 		</div>
 	</div>
 

@@ -4207,7 +4207,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 		option.appendChild(visual);
 		option.appendChild(label);
         option.addEventListener('click', async () => {
-            if (!await checkUserUsage()) {
+            if (!await checkUserTrial()) {
                 return;
             }
 
@@ -4421,7 +4421,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 				trigger_notice('Load an image first');
 				return;
 			}
-			if (!await checkUserUsage()) {
+			if (!await checkUserTrial()) {
 				return;
 			}
 
@@ -4484,7 +4484,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 				trigger_notice('Load an image first');
 				return;
 			}
-			if (!await checkUserUsage()) {
+			if (!await checkUserTrial()) {
 				return;
 			}
 
