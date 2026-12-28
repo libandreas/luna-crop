@@ -125,8 +125,6 @@ async function activateDirectoryHandle(directoryHandle) {
 	window.persistentDirectoryHandle = directoryHandle;
 	window.storedDirectoryHandle = directoryHandle;
 	window.persistentDirectoryPermissionGranted = true;
-	const accessScreen = document.getElementById('folder-access-screen');
-	if (accessScreen) accessScreen.style.display = 'none';
 	window.folderAccessNotice?.remove();
 	window.folderAccessNotice = null;
 
@@ -178,20 +176,25 @@ async function restoreSavedDirectoryAccess() {
 window.folderAccessRecoveryPromise = restoreSavedDirectoryAccess();
 
 function trigger_notice_for_access() {
-	if (document.readyState !== 'complete' || !window.accessDirectories.some(directory => !directory.granted)) {
-		return;
-	}
-	const accessScreen = document.getElementById('folder-access-screen');
-	if (accessScreen) {
-		const directory = window.accessDirectories.find(item => !item.granted);
-		accessScreen.dataset.folderId = directory.id;
-		accessScreen.querySelector('#folder-access-name').textContent = directory.handle.name;
-		accessScreen.style.display = 'block';
-	}
+	if (document.readyState !== 'complete') return;
+	const directory = window.accessDirectories.find(item => !item.granted);
+	if (!directory || window.folderAccessNotice?.dataset.folderId === directory.id) return;
+	window.folderAccessNotice?.remove();
+	const notice = document.createElement('div');
+	notice.className = 'erh-notification erh-warning trigger-warning';
+	notice.dataset.folderId = directory.id;
+	notice.innerHTML = '<span class="erh-message"><strong>Folder access could not be restored. Click <a href="#" style="text-decoration:underline">here</a> to continue access.</strong></span><span class="erh-close" title="Close">×</span>';
+	notice.querySelector('a').addEventListener('click', event => {
+		event.preventDefault();
+		requestSavedDirectoryPermission(directory.id).catch(error => trigger_error(error));
+	});
+	notice.querySelector('.erh-close').addEventListener('click', () => notice.remove());
+	window.folderAccessNotice = notice;
+	document.body.prepend(notice);
 }
 
-async function requestSavedDirectoryPermission() {
-	const directory = window.accessDirectories.find(item => item.id === document.getElementById('folder-access-screen').dataset.folderId);
+async function requestSavedDirectoryPermission(folderId) {
+	const directory = window.accessDirectories.find(item => item.id === folderId && !item.granted);
 	const directoryHandle = directory?.handle;
 	if (!directoryHandle || window.accessDirectoryPickerActive) return;
 
@@ -718,8 +721,6 @@ function updateFolderAccessButton() {
 	}
 	document.dispatchEvent(new Event('project-access-state-changed'));
 	if (!window.accessDirectories.some(directory => !directory.granted)) {
-		const accessScreen = document.getElementById('folder-access-screen');
-		if (accessScreen) accessScreen.style.display = 'none';
 		window.folderAccessNotice?.remove();
 		window.folderAccessNotice = null;
 	} else {
@@ -806,18 +807,6 @@ function initializeFolderAccessButton() {
 // Initialize on document load
 window.addEventListener("load", async function () {
 
-	document.getElementById('folder-access-grant-button')?.addEventListener('click', event => {
-		event.preventDefault();
-		requestSavedDirectoryPermission();
-	});
-	for (const id of ['folder-access-reject-button', 'close-folder-access-screen']) {
-		document.getElementById(id)?.addEventListener('click', async event => {
-			event.preventDefault();
-			if (window.accessDirectoryPickerActive) return;
-			const accessScreen = document.getElementById('folder-access-screen');
-			await removeFolderAccess(accessScreen.dataset.folderId);
-		});
-	}
 	await window.folderAccessRecoveryPromise;
 
 	initializeFolderAccessButton();

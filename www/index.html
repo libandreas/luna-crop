@@ -57,23 +57,24 @@
 
 	<div id="trial-license-screen" class="ufo-login-overlay" role="dialog" aria-modal="true" aria-labelledby="trial-license-title" hidden>
 		<div class="ufo-login-popup">
-			<div id="trial-purchase-view">
-				<div class="ufo-login-header">
-					<div class="ufo-error-icon">🔑</div>
-					<h3 id="trial-license-title" class="ufo-login-title"></h3>
+			<div class="ufo-login-header">
+				<div class="ufo-error-icon">🔑</div>
+				<h3 id="trial-license-title" class="ufo-login-title"></h3>
+				<p>Purchase a license or enter your existing license key to continue using the AI features.</p>
+			</div>
+			<div class="ufo-login-buttons">
+				<div class="ufo-login-main-buttons">
+					<!--
+					<a data-usage-purchase-link class="login-btn primary" target="_blank" rel="noopener noreferrer">
+						<span aria-hidden="true">💎</span>
+						Purchase
+					</a>
+					-->
+					<button type="button" data-usage-submit-license class="login-btn white"><span aria-hidden="true">🔑</span> Enter a License</button>
 				</div>
-				<div class="ufo-login-buttons">
-					<div class="ufo-login-main-buttons">
-						<a data-usage-purchase-link class="login-btn primary" target="_blank" rel="noopener noreferrer">
-							<span aria-hidden="true">💎</span>
-							Purchase
-						</a>
-						<button type="button" data-usage-submit-license class="login-btn white"><span aria-hidden="true">🔑</span> Enter a License</button>
-					</div>
-				</div>
-				<div class="ufo-login-header">
-					<h4>The license key provides permanent access and free updates.</h4>
-				</div>
+			</div>
+			<div class="ufo-login-header">
+				<p>To obtain a license, contact your supplier or visit the product's official website.</p>
 			</div>
 			<button type="button" class="ufo-login-close close-popup" id="close-trial-license" aria-label="Close">❌</button>
 		</div>
@@ -111,6 +112,7 @@
 					<div class="api-info">
 						<p><small>Status: <span id="license-key-status">Not found</span></small></p>
 					</div>
+					<button type="button" class="api-input btn primary-btn" id="activate-license">Activate</button>
 				</div>
 
 				<div class="settings-section">

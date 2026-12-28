@@ -36,6 +36,15 @@
 
 !/common/
 /common/*
+!/AGENTS.md
+!/common/build-desktop.go
+!/common/build-desktop.ps1
+!/common/build-desktop.sh
+!/common/publish-desktop.go
+!/common/build-install-jetbrains.js
+!/common/build-publish-chrome.js
+!/common/build-publish-vscode.js
+!/common/publish-jetbrains.js
 !/common/access.js
 !/common/check-sidebar-version.js
 !/common/errors-handler.css

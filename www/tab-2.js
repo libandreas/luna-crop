@@ -22,8 +22,17 @@ const MSG_MANAGER_REVIEW_PROMPT_FOURTH_THRESHOLD = 30;
 document.addEventListener('DOMContentLoaded', async () => {
 	const screen = document.getElementById('trial-license-screen');
 	if (screen) {
+		// Temporary trial expiration preview. Comment out this listener to disable it.
+		window.addEventListener('load', () => {
+			setTimeout(() => {
+				document.getElementById('trial-license-title').textContent = 'The free trial period has ended.';
+				screen.hidden = false;
+				closeButton.focus();
+			}, 2000);
+		}, { once: true });
+
 		const closeButton = document.getElementById('close-trial-license');
-		screen.querySelector('[data-usage-purchase-link]').href = APP_MARKETPLACE_PURCHASE_URL;
+		// screen.querySelector('[data-usage-purchase-link]').href = APP_MARKETPLACE_PURCHASE_URL;
 		closeButton.addEventListener('click', () => { screen.hidden = true; });
 		screen.addEventListener('keydown', event => {
 			if (event.key === 'Escape') closeButton.click();

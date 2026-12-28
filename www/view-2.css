@@ -2216,12 +2216,12 @@ img[data-status] {
 }
 
 #trial-license-screen[hidden] {
-	display: none;
+	display: none !important;
+}
+#trial-license-screen:not([hidden]) {
+	display: block;
 }
 #trial-license-screen {
-	background: #3d4553;
-	-webkit-backdrop-filter: none;
-	backdrop-filter: none;
 	padding: 70px 16px 24px;
 	font-family: "Noto Sans", Arial, sans-serif;
 }
@@ -2232,12 +2232,7 @@ img[data-status] {
 
 #trial-license-screen .ufo-login-popup {
 	text-align: center;
-}
-#trial-license-screen .ufo-login-header {
-	text-align: center;
-}
-#trial-license-screen .ufo-login-header > h4 {
-	margin: 1em 0;
+	overflow-wrap: anywhere;
 }
 #trial-license-screen .ufo-login-main-buttons {
 	display: flex;
