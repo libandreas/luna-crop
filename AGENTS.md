@@ -11,6 +11,8 @@
 
 ## Code and tools
 
+- For PHP pages, group dependencies (`include_once` and `require_once`) at the top of the file. Keep functions and request handling above the HTML. Handle requests in the same page, exiting for a standalone response or continuing to render the page. Keep inline PHP limited to rendering, with layout includes such as the header and footer in their display positions. Use JavaScript only when the page requires it.
+
 - Add or run automatic data migrations only when the user explicitly requests them. When changing storage destinations, leave existing data in place unless the user explicitly asks to copy, move or delete it.
 
 - Never let a failure freeze the app or stop the queue. Report the failed item with the exact original error message and code when available. Release resources, restore controls, mark dependent steps as skipped and continue independent work.

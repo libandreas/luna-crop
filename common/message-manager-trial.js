@@ -24,6 +24,13 @@ let msgManagerLicensePublicKeyPromise = null;
 let msgManagerLicenseRemoteValidationCount = 0;
 let msgManagerLicenseReady;
 
+function getMessageManagerLanguage() {
+	const language = typeof MSG_MANAGER_UI_LANGUAGE !== 'undefined'
+		? MSG_MANAGER_UI_LANGUAGE
+		: document.documentElement.lang;
+	return /^el(?:[-_]|$)/i.test(language) ? 'el' : 'en';
+}
+
 function setLicenseStatus(statusText, errorMessage) {
 	const statusElement = document.getElementById('license-key-status');
 	if (!statusElement) {
@@ -33,7 +40,7 @@ function setLicenseStatus(statusText, errorMessage) {
 	const normalizedStatusText = String(statusText || MSG_MANAGER_LICENSE_STATUS.notFound);
 	const showsUsage = normalizedStatusText === MSG_MANAGER_LICENSE_STATUS.notFound;
 	statusElement.dataset.licenseStatus = normalizedStatusText;
-	const greek = document.documentElement.lang === 'el-GR';
+	const greek = getMessageManagerLanguage() === 'el';
 	let displayText = showsUsage ? statusElement.dataset.usageText : normalizedStatusText;
 	if (greek && !showsUsage) {
 		const status = MSG_MANAGER_LICENSE_STATUS;
@@ -450,7 +457,7 @@ function updateTrialStatus(startedAt) {
 	const status = document.getElementById('license-key-status');
 	if (!status) return;
 	clearTimeout(trialStatusTimer);
-	const greek = document.documentElement.lang === 'el-GR';
+	const greek = getMessageManagerLanguage() === 'el';
 	let text = greek ? 'Η δοκιμαστική περίοδος δεν έχει ξεκινήσει ακόμη.' : 'The trial has not started yet.';
 	if (startedAt !== undefined) {
 		const start = Number(startedAt);
@@ -517,13 +524,16 @@ async function checkUserTrial(onTrialNotice) {
 		});
 		if (!trial) return true;
 		if (!trial.expired && !trial.showWarning) return true;
-		const licensePrompt = `Purchase a license or enter your existing license key to continue using ${MSG_MANAGER_TRIAL_APP_NAME}`;
+		const greek = getMessageManagerLanguage() === 'el';
+		const licensePrompt = greek
+			? `Για να συνεχίσεις να χρησιμοποιείς το ${MSG_MANAGER_TRIAL_APP_NAME}, αγόρασε άδεια χρήσης ή πληκτρολόγησε το κλειδί σου`
+			: `Purchase a license or enter your existing license key to continue using ${MSG_MANAGER_TRIAL_APP_NAME}`;
 		if (trial.expired) {
 			const heading = document.getElementById('trial-license-title');
-			const title = 'The free trial period has ended.';
+			const title = greek ? 'Η δωρεάν δοκιμαστική περίοδος έληξε.' : 'The free trial period has ended.';
 			const screen = document.getElementById('trial-license-screen');
 			if (screen) {
-				heading.textContent = document.documentElement.lang === 'el-GR' ? 'Η δωρεάν δοκιμαστική περίοδος έληξε.' : title;
+				heading.textContent = title;
 				screen.hidden = false;
 				document.getElementById('close-trial-license').focus();
 			} else {
@@ -532,13 +542,20 @@ async function checkUserTrial(onTrialNotice) {
 			onTrialNotice?.(trial);
 			return false;
 		}
-		const unit = trial.daysLeft === 1 ? 'day' : 'days';
-		trigger_warning(`${trial.daysLeft} ${unit} left in the free trial. ${licensePrompt} after the trial ends.`);
+		if (greek) {
+			const remaining = trial.daysLeft === 1 ? 'Απομένει μία ημέρα' : `Απομένουν ${trial.daysLeft} ημέρες`;
+			trigger_warning(`${remaining} δωρεάν δοκιμής. ${licensePrompt}.`);
+		} else {
+			const unit = trial.daysLeft === 1 ? 'day' : 'days';
+			trigger_warning(`${trial.daysLeft} ${unit} left in the free trial. ${licensePrompt} after the trial ends.`);
+		}
 		onTrialNotice?.(trial);
 		return true;
 	} catch (error) {
 		console.error(`[Trial Check] Failed: ${error?.stack || error?.message || String(error)}`);
-		trigger_error(`Could not check trial: ${error.message}`);
+		const prefix = getMessageManagerLanguage() === 'el'
+			? 'Αποτυχία ελέγχου της δοκιμαστικής περιόδου' : 'Could not check trial';
+		trigger_error(`${prefix}: ${error.message}`);
 		return false;
 	}
 }
@@ -556,6 +573,13 @@ document.addEventListener('DOMContentLoaded', () => {
 		updateTrialStatus(record.trialStartedAt);
 	}).catch(error => console.warn(`[Trial] Could not read trial status: ${error.message}`));
 	refreshTrialStatus();
+	if (typeof uiLanguageEvents !== 'undefined' && document.getElementById('license-key-status')) {
+		uiLanguageEvents.addEventListener('change', () => {
+			const status = document.getElementById('license-key-status');
+			if (status.dataset.licenseStatus) setLicenseStatus(status.dataset.licenseStatus);
+			void refreshTrialStatus();
+		});
+	}
 	document.addEventListener('visibilitychange', () => {
 		if (!document.hidden) refreshTrialStatus();
 	});
