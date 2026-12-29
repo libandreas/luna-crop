@@ -125,6 +125,10 @@
 	outline: none;
 }
 
+#activate-license {
+	text-align: left;
+}
+
 .radio-group {
 	display: flex;
 	flex-wrap: wrap;
