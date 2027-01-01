@@ -42,7 +42,7 @@ const MSG_MANAGER_LICENSE_STATUS = {
 	connecting: 'Connecting...',
 	connectionError: 'Connection error',
 	valid: 'License via: Signature',
-	gumroadValid: 'License via: Gumroad',
+	gumroadValid: 'Valid license',
 	invalid: 'Validation failed'
 };
 const MSG_MANAGER_LICENSE_PUBLIC_KEY_PEM = `-----BEGIN PUBLIC KEY-----
@@ -54,8 +54,18 @@ JdVjnqZCggx0QNTPq5G5QufCSkTcngWueSe+tN9OgjANdvFVuDq4xpqduuj3KeOi
 lbRF0uSQx8HXmSojbKd1e1Dclk3QQAl5DapISALHSxBuumCTwDV1stNamxVMqW8W
 1wIDAQAB
 -----END PUBLIC KEY-----`;
+function getMessageManagerLanguage() {
+	const language = typeof MSG_MANAGER_UI_LANGUAGE !== 'undefined'
+		? MSG_MANAGER_UI_LANGUAGE
+		: document.documentElement.lang;
+	return /^el(?:[-_]|$)/i.test(language) ? 'el' : 'en';
+}
+
 function formatMsgManagerUsageResetTime(resetTimestamp) {
 	const resetDate = new Date(resetTimestamp);
+	if (getMessageManagerLanguage() === 'el') {
+		return resetDate.toLocaleString('el-GR', { dateStyle: 'medium', timeStyle: 'short' });
+	}
 	const resetDateText = resetDate.toLocaleDateString(undefined, {
 		day: 'numeric',
 		month: 'long'
@@ -81,7 +91,20 @@ function setLicenseStatus(statusText, errorMessage) {
 	const normalizedStatusText = String(statusText || MSG_MANAGER_LICENSE_STATUS.notFound);
 	const showsUsage = normalizedStatusText === MSG_MANAGER_LICENSE_STATUS.notFound;
 	statusElement.dataset.licenseStatus = normalizedStatusText;
-	statusElement.textContent = errorMessage || (showsUsage ? statusElement.dataset.usageText : normalizedStatusText) || 'Loading usage...';
+	const greek = getMessageManagerLanguage() === 'el';
+	let displayText = showsUsage ? statusElement.dataset.usageText : normalizedStatusText;
+	if (greek && !showsUsage) {
+		const status = MSG_MANAGER_LICENSE_STATUS;
+		if (normalizedStatusText === status.connecting) displayText = 'Σύνδεση…';
+		else if (normalizedStatusText === status.connectionError) displayText = 'Σφάλμα σύνδεσης';
+		else if (normalizedStatusText === status.invalid) displayText = 'Η επαλήθευση της άδειας απέτυχε';
+		else if (normalizedStatusText.startsWith(status.valid)) {
+			displayText = 'Έγκυρη άδεια με ψηφιακή υπογραφή' + normalizedStatusText.slice(status.valid.length);
+		} else if (normalizedStatusText.startsWith(status.gumroadValid)) {
+			displayText = 'Έγκυρη άδεια' + normalizedStatusText.slice(status.gumroadValid.length);
+		}
+	}
+	statusElement.textContent = errorMessage || displayText || (greek ? 'Έλεγχος άδειας χρήσης…' : 'Loading usage...');
 	statusElement.classList.toggle('success', normalizedStatusText.startsWith(MSG_MANAGER_LICENSE_STATUS.valid) || normalizedStatusText.startsWith(MSG_MANAGER_LICENSE_STATUS.gumroadValid));
 	statusElement.classList.toggle('invalid', normalizedStatusText === MSG_MANAGER_LICENSE_STATUS.invalid || normalizedStatusText === MSG_MANAGER_LICENSE_STATUS.connectionError);
 
@@ -368,6 +391,7 @@ async function saveLicenseKeyFromInput() {
 	try {
 		const normalizedKey = normalizeLicenseKeyValue(licenseInput.value);
 		const validationResult = await validateLicenseKey(normalizedKey);
+		const now = String(Date.now());
 
 		licenseInput.value = normalizedKey;
 		setLicenseStatus(validationResult.status, validationResult.error);
@@ -375,27 +399,32 @@ async function saveLicenseKeyFromInput() {
 		if (!normalizedKey) {
 			await Promise.all([
 				setStorageData(MSG_MANAGER_LICENSE_STORAGE_KEY, ''),
-				setStorageData('.skia/active.txt', '0')
+				setStorageData('.skia/active.txt', '0'),
+				setStorageData('.skia/license-check.txt', now)
 			]);
 		} else if (isLicenseValidationConnectionError(validationResult)) {
 			await setStorageData(MSG_MANAGER_LICENSE_STORAGE_KEY, normalizedKey);
 		} else if (!validationResult.valid) {
 			await Promise.all([
 				setStorageData(MSG_MANAGER_LICENSE_STORAGE_KEY, normalizedKey),
-				setStorageData('.skia/active.txt', '0')
+				setStorageData('.skia/active.txt', '0'),
+				setStorageData('.skia/license-check.txt', now)
 			]);
 		} else {
 			await Promise.all([
 				setStorageData(MSG_MANAGER_LICENSE_STORAGE_KEY, normalizedKey),
-				setStorageData('.skia/active.txt', '1')
+				setStorageData('.skia/active.txt', '1'),
+				setStorageData('.skia/license-check.txt', now)
 			]);
 		}
 		if (!isLicenseValidationConnectionError(validationResult)) {
 			document.dispatchEvent(new CustomEvent('license-status-changed', { detail: { licensed: validationResult.valid } }));
 		}
+		return validationResult.valid;
 	} catch (error) {
 		console.warn(`[License] Failed to save license key: ${error?.stack || error?.message || String(error)}`);
 		setLicenseStatus(MSG_MANAGER_LICENSE_STATUS.connectionError, error?.message || String(error));
+		return false;
 	}
 }
 
@@ -444,69 +473,41 @@ async function refreshActiveLicenseIfNeeded() {
 
 function setupLicenseKeyPersistence() {
 	const licenseInput = document.getElementById('license-key-input');
-	let saveTimeoutId = 0;
-	let lastSavedLicenseValue = null;
-
-	function queueLicenseSave(immediate = false) {
-		if (!licenseInput) {
-			return;
-		}
-
-		const normalizedKey = normalizeLicenseKeyValue(licenseInput.value);
-		licenseInput.value = normalizedKey;
-		if (saveTimeoutId) {
-			window.clearTimeout(saveTimeoutId);
-			saveTimeoutId = 0;
-		}
-		if (normalizedKey === lastSavedLicenseValue) {
-			return;
-		}
-
-		const runSave = () => {
-			saveLicenseKeyFromInput()
-				.then(() => {
-					lastSavedLicenseValue = normalizeLicenseKeyValue(licenseInput.value);
-				})
-				.catch((error) => {
-					console.warn(`[License] Auto-save handler failed: ${error?.stack || error?.message || String(error)}`);
-				});
-		};
-
-		if (immediate) {
-			runSave();
-			return;
-		}
-
-		saveTimeoutId = window.setTimeout(runSave, 500);
+	for (const action of ['copy', 'cut', 'dragstart']) {
+		licenseInput?.addEventListener(action, event => event.preventDefault());
 	}
-
-	if (licenseInput) {
-		licenseInput.addEventListener('input', () => {
-			const normalizedKey = normalizeLicenseKeyValue(licenseInput.value);
-			licenseInput.value = normalizedKey;
-			if (normalizedKey === lastSavedLicenseValue && normalizedKey.startsWith(MSG_MANAGER_LICENSE_PREFIX) && normalizedKey.includes('.')) {
-				refreshStoredLicenseStatus();
-			} else {
-				setLicenseStatus(MSG_MANAGER_LICENSE_STATUS.notFound);
+	const activate = document.getElementById('activate-license');
+	if (licenseInput && activate) {
+		activate.addEventListener('click', async () => {
+			activate.disabled = licenseInput.readOnly = true;
+			try {
+				await msgManagerLicenseReady;
+				if (!await saveLicenseKeyFromInput()) return;
+				const section = activate.closest('details');
+				if (section) section.open = false;
+				else if (typeof closeSettingsPanelUI === 'function') closeSettingsPanelUI();
+				else document.getElementById('close-settings').click();
+			} finally {
+				licenseInput.readOnly = activate.disabled = false;
 			}
-			queueLicenseSave(false);
 		});
-		licenseInput.addEventListener('blur', () => {
-			queueLicenseSave(true);
+		licenseInput.addEventListener('change', async () => {
+			if (activate.disabled || normalizeLicenseKeyValue(licenseInput.value)) return;
+			activate.disabled = licenseInput.readOnly = true;
+			try {
+				await msgManagerLicenseReady;
+				await saveLicenseKeyFromInput();
+			} finally {
+				licenseInput.readOnly = activate.disabled = false;
+			}
 		});
 	}
 
 	const settingsButton = document.getElementById('settings-button');
 	if (settingsButton) {
 		settingsButton.addEventListener('click', () => {
-			Promise.all([
-				loadLicenseKeyIntoInput(),
-				refreshStoredLicenseStatus()
-			]).then(() => {
-				if (licenseInput) {
-					lastSavedLicenseValue = normalizeLicenseKeyValue(licenseInput.value);
-				}
-			}).catch((error) => {
+			if (activate?.disabled) return;
+			Promise.all([loadLicenseKeyIntoInput(), refreshActiveLicenseIfNeeded()]).catch((error) => {
 				console.warn(`[License] Settings button handler failed: ${error?.stack || error?.message || String(error)}`);
 			});
 		});
@@ -517,13 +518,13 @@ function setupLicenseKeyPersistence() {
 async function checkUserUsage() {
 	try {
 		if (typeof APP_FREE_MODE !== 'undefined' && APP_FREE_MODE) return true;
+		await msgManagerLicenseReady;
 		const state = await requestAppUsage(true);
 		if (state.licensed) return true;
-		const licensePrompt = `<a href="${APP_MARKETPLACE_PURCHASE_URL}" target="_blank" rel="noopener noreferrer">Purchase License</a> or enter your license key to continue using ${MSG_MANAGER_APP_NAME} without limits.`;
 		if (!state.allowed) {
 			const resetTime = formatMsgManagerUsageResetTime(state.resetTimestamp);
-			trigger_warning(`Your free uses have run out. Usage resets on ${resetTime}. ${licensePrompt}`);
 			if (openUsageLimitScreen) await openUsageLimitScreen(state);
+			else trigger_error(`Your free uses have run out. Usage resets on ${resetTime}. Purchase an unlimited license to skip this.`);
 			return false;
 		}
 		document.dispatchEvent(new CustomEvent('usage-state-changed', { detail: state }));
@@ -531,7 +532,13 @@ async function checkUserUsage() {
 		if (remaining <= 3) {
 			const resetTime = formatMsgManagerUsageResetTime(state.resetTimestamp);
 			const message = remaining === 0 ? 'This was your last free use.' : `${remaining} free ${remaining === 1 ? 'use' : 'uses'} left.`;
-			trigger_warning(`${message} Usage resets on ${resetTime}. ${licensePrompt}`);
+			if (getMessageManagerLanguage() === 'el') {
+				const notice = remaining === 0 ? 'Αυτή ήταν η τελευταία σου δωρεάν χρήση.'
+					: remaining === 1 ? 'Σου μένει μία δωρεάν χρήση.' : `Σου μένουν ${remaining} δωρεάν χρήσεις.`;
+				trigger_warning(`${notice} Ανανέωση στις ${resetTime}. Αγόρασε άδεια απεριόριστης χρήσης για να μη χρειάζεται να περιμένεις.`);
+			} else {
+				trigger_warning(`${message} Usage resets on ${resetTime}. Purchase an unlimited license to skip this.`);
+			}
 		}
 		return true;
 	} catch (error) {
@@ -552,11 +559,6 @@ document.addEventListener('DOMContentLoaded', () => {
 }, { once: true });
 
 let openUsageLimitScreen;
-async function showUsageFromNotification() {
-	const state = await requestAppUsage();
-	if (state.licensed) openSettingsPanelUI(MSG_MANAGER_LICENSE_SECTION);
-	else openUsageLimitScreen(state);
-}
 if (document.currentScript) document.addEventListener('DOMContentLoaded', () => {
 	const screen = document.getElementById('usage-limit-screen');
 	if (!screen) return;
@@ -565,16 +567,7 @@ if (document.currentScript) document.addEventListener('DOMContentLoaded', () => 
 	const closeButton = document.getElementById('close-usage-limit-screen');
 	let refreshSequence = 0;
 
-	for (const purchaseLink of screen.querySelectorAll('[data-usage-purchase-link]')) {
-		purchaseLink.href = APP_MARKETPLACE_PURCHASE_URL;
-	}
-
-	for (const button of screen.querySelectorAll('[data-usage-submit-license]')) {
-		button.addEventListener('click', () => {
-			closeButton.click();
-			document.getElementById('settings-button').click();
-		});
-	}
+	let resetTimer;
 
 	async function refreshUsageScreen() {
 		const sequence = ++refreshSequence;
@@ -582,11 +575,20 @@ if (document.currentScript) document.addEventListener('DOMContentLoaded', () => 
 			await msgManagerLicenseReady;
 			const state = await requestAppUsage();
 			if (sequence !== refreshSequence) return;
+			clearTimeout(resetTimer);
+			if (state.licensed || state.regularRemaining > 0) screen.hidden = true;
+			if (!state.licensed && state.regularRemaining < MSG_MANAGER_USAGE_LIMIT) {
+				resetTimer = setTimeout(refreshUsageScreen, Math.max(0, state.resetTimestamp - Date.now()));
+			}
 			for (const resetTime of resetTimes) {
 				resetTime.textContent = formatMsgManagerUsageResetTime(state.resetTimestamp);
 			}
 			const licenseStatus = document.getElementById('license-key-status');
-			licenseStatus.dataset.usageText = `${state.regularRemaining} ${state.regularRemaining === 1 ? 'action' : 'actions'} left · resets ${formatMsgManagerUsageResetTime(state.resetTimestamp)}`;
+			if (!licenseStatus) return;
+			const reset = formatMsgManagerUsageResetTime(state.resetTimestamp);
+			licenseStatus.dataset.usageText = typeof formatAppUsage === 'function'
+				? formatAppUsage(state.regularRemaining, state.regularRemaining < MSG_MANAGER_USAGE_LIMIT ? reset : '')
+				: `${state.regularRemaining} ${state.regularRemaining === 1 ? 'action' : 'actions'} left · resets ${reset}`;
 			if (!state.licensed && licenseStatus.dataset.licenseStatus === MSG_MANAGER_LICENSE_STATUS.notFound) {
 				licenseStatus.textContent = licenseStatus.dataset.usageText;
 			}
@@ -600,25 +602,14 @@ if (document.currentScript) document.addEventListener('DOMContentLoaded', () => 
 
 	window.addEventListener('load', refreshUsageScreen, { once: true });
 	document.addEventListener('settings-opened', refreshUsageScreen);
-	closeButton.addEventListener('click', () => {
-		screen.style.display = 'none';
-	});
+	document.addEventListener('usage-state-changed', refreshUsageScreen);
+	document.addEventListener('license-status-changed', refreshUsageScreen);
 	openUsageLimitScreen = state => {
-		const remaining = state.regularRemaining;
-		screen.querySelector('.ufo-login-title').textContent = remaining > 0
-			? `${remaining} free ${remaining === 1 ? 'use' : 'uses'} left`
-			: 'Free usage has ended';
-		screen.querySelector('[data-usage-wait]').hidden = remaining > 0;
+		++refreshSequence;
+		clearTimeout(resetTimer);
+		resetTimer = setTimeout(refreshUsageScreen, Math.max(0, state.resetTimestamp - Date.now()));
 		screen.querySelector('[data-usage-reset-time]').textContent = formatMsgManagerUsageResetTime(state.resetTimestamp);
-		screen.style.display = 'block';
+		screen.hidden = false;
+		closeButton.focus();
 	};
-	document.addEventListener('click', async event => {
-		if (!event.target.closest('.erh-message .usage-settings-link')) return;
-		event.preventDefault();
-		try {
-			await showUsageFromNotification();
-		} catch (error) {
-			trigger_error(error.message);
-		}
-	});
 }, { once: true });

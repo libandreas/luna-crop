@@ -13,7 +13,7 @@
 	<script defer src="ide-2.js"></script>
 	<link rel="stylesheet" href="view-2.css">
 
-	<script defer src="../common/message-manager-trial.js"></script>
+	<script defer src="../common/message-manager.js"></script>
 	<script defer src="../common/message-manager-review.js"></script>
 	<script defer src="../common/check-sidebar-version.js"></script>
 
@@ -55,28 +55,25 @@
 	<!-- Drop box -->
 	<div id="drop-screen"></div>
 
-	<div id="trial-license-screen" class="ufo-login-overlay" role="dialog" aria-modal="true" aria-labelledby="trial-license-title" hidden>
+	<div id="usage-limit-screen" class="ufo-login-overlay" role="dialog" aria-modal="true" aria-labelledby="usage-limit-title" hidden>
 		<div class="ufo-login-popup">
-			<div class="ufo-login-header">
-				<div class="ufo-error-icon">🔑</div>
-				<h3 id="trial-license-title" class="ufo-login-title"></h3>
-				<p>Purchase a license or enter your existing license key to continue using the AI features.</p>
-			</div>
-			<div class="ufo-login-buttons">
-				<div class="ufo-login-main-buttons">
-					<!--
-					<a data-usage-purchase-link class="login-btn primary" target="_blank" rel="noopener noreferrer">
-						<span aria-hidden="true">💎</span>
-						Purchase
-					</a>
-					-->
-					<button type="button" data-usage-submit-license class="login-btn white"><span aria-hidden="true">🔑</span> Enter a License</button>
+			<div id="usage-purchase-view">
+				<div class="ufo-login-header">
+					<div class="ufo-error-icon">🔑</div>
+					<h3 id="usage-limit-title" class="ufo-login-title">Free usage has ended</h3>
+					<h4>Your free usage resets on <span data-usage-reset-time></span>.<span data-usage-wait> Please wait for your reset or upgrade for unlimited use.</span></h4>
+				</div>
+				<div class="ufo-login-buttons">
+					<div class="ufo-login-main-buttons">
+						<!-- <a data-usage-purchase-link class="login-btn primary" target="_blank" rel="noopener noreferrer">Purchase license</a> -->
+						<button type="button" data-usage-submit-license class="login-btn white"><span aria-hidden="true">🔑</span> Enter a License</button>
+					</div>
+				</div>
+				<div class="ufo-login-header">
+					<h4>One-time payment includes unlimited usage and free updates. No subscription required.</h4>
 				</div>
 			</div>
-			<div class="ufo-login-header">
-				<p>To obtain a license, contact your supplier or visit the product's official website.</p>
-			</div>
-			<button type="button" class="ufo-login-close close-popup" id="close-trial-license" aria-label="Close">❌</button>
+			<button type="button" class="ufo-login-close close-popup" id="close-usage-limit-screen" aria-label="Close">❌</button>
 		</div>
 	</div>
 
