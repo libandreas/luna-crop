@@ -534,15 +534,15 @@
 }
 
 #background-transparent {
-	top: 2px;
-	right: 3px;
+	top: 1px;
+	right: 2px;
 	transform: none;
-	width: 13px;
-	height: 13px;
+	width: 18px;
+	height: 18px;
 	padding: 0;
 	background: Canvas;
-	color: CanvasText;
-	font: 12px/11px Arial, sans-serif;
+	color: #f44336;
+	font: bold 18px/16px Arial, sans-serif;
 	cursor: pointer;
 }
 
