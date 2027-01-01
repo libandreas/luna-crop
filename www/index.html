@@ -135,7 +135,7 @@
 		<li class="filter-menu-item"><button id="text-menu-button" type="button" data-canvas-action="text-btn" title="Add Text">🔤 Add Text</button></li>
 		<li class="filter-menu-item"><button id="resize-menu-button" type="button" data-canvas-action="resize-btn" title="Resize">↔️ Resize</button></li>
 		<li class="filter-menu-item"><button id="arrow-menu-button" type="button" data-canvas-action="arrow-btn" title="Add Arrows">➡️ Add Arrows</button></li>
-		<li class="filter-menu-item"><button id="color-to-alpha-menu-button" type="button" data-canvas-action="color-to-alpha-btn" title="Color to Alpha">🎨 Color to Alpha</button></li>
+		<li class="filter-menu-item"><button id="color-to-alpha-menu-button" type="button" data-canvas-action="color-to-alpha-btn" title="Color &amp; Background">🎨 Color &amp; Background</button></li>
 		<li class="filter-menu-item"><button id="brush-menu-button" type="button" data-canvas-action="brush-btn" title="Brush">🖌️ Brush</button></li>
 		<li class="filter-menu-item"><button id="rotate-menu-button" type="button" data-canvas-action="rotate-btn" title="Rotate">🔄 Rotate</button></li>
 		<li class="filter-menu-item"><button id="mirror-menu-button" type="button" title="Mirror">🪞 Mirror</button></li>
@@ -246,7 +246,7 @@
 						<path d="M9 4H4V9M4 4L10 10M15 4H20V9M20 4L14 10M9 20H4V15M4 20L10 14M15 20H20V15M20 20L14 14" />
 					</svg>
 				</button>
-				<button class="tool-btn" id="color-to-alpha-btn" title="Color to Alpha">
+				<button class="tool-btn" id="color-to-alpha-btn" title="Color &amp; Background">
 					<svg viewBox="0 0 24 24" aria-hidden="true">
 						<path d="M14 5L19 10M16.5 2.5L21.5 7.5L10.5 18.5H5.5V13.5L16.5 2.5ZM5.5 18.5L3 21" />
 					</svg>
@@ -270,7 +270,13 @@
 
 			<div id="model-selector" class="model-selector">
 				<div class="model-action-row">
-					<button class="tool-btn model-action-btn" id="remove-background-btn" title="Remove background"><span class="btn-canvas-icon" aria-hidden="true">🌅</span> Remove background</button>
+					<div class="background-action">
+						<button class="tool-btn model-action-btn" id="remove-background-btn" title="Remove background"><span class="btn-canvas-icon" aria-hidden="true">🌅</span> Remove background</button>
+						<label class="background-swatch">
+							<input type="color" id="background-color" aria-label="Background color" value="#808080">
+						</label>
+						<button type="button" id="background-transparent" title="Transparent background" aria-label="Transparent background" hidden>×</button>
+					</div>
 					<button class="tool-btn model-action-btn" id="upscale-btn" title="Restore Details"><span class="btn-canvas-icon" aria-hidden="true">🔍</span> Restore Details</button>
 				</div>
 			</div>

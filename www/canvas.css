@@ -475,6 +475,68 @@
 	color: inherit;
 }
 
+.background-action {
+	position: relative;
+	display: flex;
+	flex: 1 1 0;
+	min-width: 0;
+	padding: 0 10px;
+}
+
+.background-action #remove-background-btn {
+	margin: 0 -10px;
+	padding-right: 28px;
+}
+
+.background-swatch,
+#background-transparent {
+	position: absolute;
+	top: 50%;
+	transform: translateY(-50%);
+	right: 9px;
+	box-sizing: border-box;
+	width: 16px;
+	height: 16px;
+	border: 1px solid #5e5e5e40;
+	border-radius: 50%;
+}
+
+.insert-layer-filter-active .background-swatch {
+	border-color: rgba(220, 38, 38, 0.45);
+}
+
+.insert-layer-filter-active #remove-background-btn:hover + .background-swatch {
+	border-color: rgba(220, 38, 38, 0.85);
+}
+
+.background-swatch:focus-within {
+	outline: 2px solid Highlight;
+	outline-offset: 2px;
+}
+
+#background-color {
+	position: absolute;
+	inset: -5px;
+	width: 24px;
+	height: 24px;
+	margin: 0;
+	opacity: 0;
+	cursor: pointer;
+}
+
+#background-transparent {
+	top: 2px;
+	right: 3px;
+	transform: none;
+	width: 13px;
+	height: 13px;
+	padding: 0;
+	background: Canvas;
+	color: CanvasText;
+	font: 12px/11px Arial, sans-serif;
+	cursor: pointer;
+}
+
 .select-wrapper {
 	position: relative;
 	width: 100%;

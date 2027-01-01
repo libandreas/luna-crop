@@ -144,6 +144,8 @@ document.addEventListener('DOMContentLoaded', async function () {
 	const modelSelector = document.getElementById('model-selector');
 	const promptSection = document.getElementById('prompt-section');
 	const removeBackgroundBtn = document.getElementById('remove-background-btn');
+	const backgroundColor = document.getElementById('background-color');
+	const transparentBackground = document.getElementById('background-transparent');
 	const upscaleBtn = document.getElementById('upscale-btn');
 	const screenshotButton = document.getElementById('screenshot-btn');
 
@@ -3479,6 +3481,8 @@ document.addEventListener('DOMContentLoaded', async function () {
 		if (!removeBackgroundBtn) return;
 		removeBackgroundInFlight = isBusy;
 		removeBackgroundBtn.disabled = isBusy;
+		backgroundColor.disabled = isBusy;
+		transparentBackground.disabled = isBusy;
 		removeBackgroundBtn.textContent = isBusy
 			? `${label?.startsWith('Downloading') ? '⬇️' : '⏳'} ${label || 'Processing...'}`
 			: '🌅 Remove background';
@@ -4555,6 +4559,24 @@ document.addEventListener('DOMContentLoaded', async function () {
 	});
 
 	if (removeBackgroundBtn) {
+		function showBackgroundColor(color) {
+			transparentBackground.hidden = !color;
+			backgroundColor.value = color || '#808080';
+			backgroundColor.parentElement.style.backgroundColor = color || 'transparent';
+			backgroundColor.title = `Background: ${color || 'Transparent'}. Choose a color`;
+		}
+
+		showBackgroundColor(loadToolPreference('removeBackground').color);
+		backgroundColor.addEventListener('change', () => {
+			showBackgroundColor(backgroundColor.value);
+			saveToolPreference('removeBackground', { color: backgroundColor.value });
+		});
+		transparentBackground.addEventListener('click', () => {
+			showBackgroundColor(null);
+			saveToolPreference('removeBackground', { color: null });
+			backgroundColor.focus();
+		});
+
 		removeBackgroundBtn.addEventListener('click', async function () {
 			if (typeof window.acquireVsCodeApi === 'function') {
 				trigger_notice(`Remove Background is available in the desktop app. <a href="${APP_MICROSOFT_STORE_URL}" target="_blank" rel="noopener">Get LunaCrop from the Microsoft Store</a>.`);
@@ -4598,9 +4620,30 @@ document.addEventListener('DOMContentLoaded', async function () {
 					throw new Error('Failed to prepare image for background removal');
 				}
 				const input = insertLayerMode ? await fetch(imageDataUrl).then(response => response.blob()) : imageCanvas;
-				if (await window.imageExceedsTransparencyThreshold(input)) return;
-				const resultBlob = await runRemoveBackground(imageDataUrl, requestId, label => setRemoveBackgroundBusyState(true, label));
+				const color = loadToolPreference('removeBackground').color;
+				const alreadyTransparent = await window.imageExceedsTransparencyThreshold(input);
+				if (alreadyTransparent && !color) return;
+				let resultBlob = alreadyTransparent ? null : await runRemoveBackground(
+					imageDataUrl, requestId, label => setRemoveBackgroundBusyState(true, label)
+				);
 				setRemoveBackgroundBusyState(true, 'Updating...');
+				if (color) {
+					const foreground = await createImageBitmap(resultBlob || input);
+					const output = document.createElement('canvas');
+					try {
+						output.width = foreground.width;
+						output.height = foreground.height;
+						const context = output.getContext('2d');
+						context.drawImage(foreground, 0, 0);
+						context.globalCompositeOperation = 'destination-over';
+						context.fillStyle = color;
+						context.fillRect(0, 0, output.width, output.height);
+					} finally {
+						foreground.close();
+					}
+					resultBlob = await new Promise(resolve => output.toBlob(resolve, 'image/png'));
+					if (!resultBlob) throw new Error('Could not create the image with the selected background.');
+				}
 				if (insertLayerMode) {
 					await applyProcessedImageBlobToInsertLayer(resultBlob, requestId);
 				} else {
@@ -6380,7 +6423,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 		colorToAlphaOverlay.id = 'color-to-alpha-overlay';
 
 		colorToAlphaOverlay.innerHTML = `
-            <h3>Color to Alpha</h3>
+            <h3>Color &amp; Background</h3>
 
             <label>Tolerance:</label>
             <input type="range" id="tolerance-slider" min="0" max="100" value="${prefs.tolerance}">
