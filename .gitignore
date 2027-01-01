@@ -51,7 +51,6 @@
 !/common/errors-handler.js
 !/common/functions.js
 !/common/java-drop.js
-!/common/message-manager.js
 !/common/message-manager-news.js
 !/common/message-manager-review.js
 !/common/storage-adapter.js
