@@ -37,7 +37,7 @@ function getCanvasFormatFromFilename(filename) {
 		return null;
 	}
 
-	const normalizedFilename = filename.toLowerCase().split(/[?#]/)[0];
+	const normalizedFilename = filename.toLowerCase();
 	if (normalizedFilename.endsWith('.png')) {
 		return 'png';
 	}
@@ -49,24 +49,6 @@ function getCanvasFormatFromFilename(filename) {
 	}
 
 	return null;
-}
-
-function normalizeFilenameForCanvasFormat(filename, format = getSelectedCanvasFormat()) {
-	if (!filename || typeof filename !== 'string') {
-		return filename;
-	}
-
-	const expectedExtension = getExtensionForCanvasFormat(format);
-	const normalizedPath = filename.replace(/\\/g, '/');
-	const pathParts = normalizedPath.split('/');
-	const basename = pathParts.pop() || '';
-	const basenameWithoutExtension = basename.replace(/\.[^.]+$/, '') || basename;
-	pathParts.push(`${basenameWithoutExtension}${expectedExtension}`);
-	return pathParts.join('/');
-}
-
-function getDefaultGeneratedFilename(format = getSelectedCanvasFormat()) {
-	return `.tmp/image-${Date.now()}${getExtensionForCanvasFormat(format)}`;
 }
 
 async function convertToPNG(canvas) {
@@ -828,17 +810,15 @@ document.addEventListener('DOMContentLoaded', async function () {
 		}
 	}
 
-	let finishSessionRecovery;
-	const sessionRecoveryComplete = new Promise((resolve) => {
-		finishSessionRecovery = resolve;
-	});
+	// Only a startup with no incoming image may restore the previous canvas.
+	let canRecoverSession = true;
 
 	// Load state from localStorage
 	function loadStateFromStorage() {
+		if (!canRecoverSession || currentImage) return false;
 		try {
 			const savedState = localStorage.getItem('ufo-canvas-session');
 			if (!savedState) {
-				finishSessionRecovery();
 				return false;
 			}
 
@@ -848,12 +828,10 @@ document.addEventListener('DOMContentLoaded', async function () {
 			const maxAge = 24 * 60 * 60 * 1000; // 24 hours in milliseconds
 			if (Date.now() - state.timestamp > maxAge) {
 				localStorage.removeItem('ufo-canvas-session');
-				finishSessionRecovery();
 				return false;
 			}
 			if (!state.canvasData) {
 				localStorage.removeItem('ufo-canvas-session');
-				finishSessionRecovery();
 				return false;
 			}
 
@@ -861,6 +839,8 @@ document.addEventListener('DOMContentLoaded', async function () {
 			showLoadingPlaceholder('Recovering image, please wait...');
 			const img = new Image();
 			img.onload = function () {
+				if (!canRecoverSession || currentImage) return;
+				canRecoverSession = false;
 				imageCanvas.width = state.canvasWidth;
 				imageCanvas.height = state.canvasHeight;
 				ctx.clearRect(0, 0, imageCanvas.width, imageCanvas.height);
@@ -915,26 +895,27 @@ document.addEventListener('DOMContentLoaded', async function () {
 				// Show canvas and hide placeholder
 				imageCanvas.style.display = 'block';
 				hidePlaceholderContent();
-				finishSessionRecovery();
 				if (location.protocol === 'chrome-extension:') {
 					document.getElementById('move-image-btn').classList.add('move-hint-ready');
 					trigger_correct_permanent('Image detected! You can now drag images directly from the sidebar onto your page without Save As. Try it by dragging the ↔️ Move button.', true);
 				}
 
 			};
-			img.onerror = finishSessionRecovery;
+			img.onerror = () => {
+				if (canRecoverSession && !currentImage) showDefaultPlaceholder();
+			};
 			img.src = state.canvasData;
 
 			return true;
 		} catch (error) {
 			localStorage.removeItem('ufo-canvas-session');
-			finishSessionRecovery();
 			return false;
 		}
 	}
 
 	// Clear editing session (preserving API settings)
 	function clearEditingSession() {
+		canRecoverSession = false;
 		activeImageMetadata = {};
 		document.getElementById('remove-metadata-button').disabled = true;
 		document.getElementById('move-image-btn').classList.remove('move-hint-ready');
@@ -943,6 +924,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 		localStorage.removeItem('ufo-canvas-session');
 
 		// Clear stored filename
+		canvasFile = {};
 		localStorage.removeItem('ufo-canvas-current-filename');
 		localStorage.removeItem('ufo-canvas-save-basename');
 
@@ -1019,18 +1001,35 @@ document.addEventListener('DOMContentLoaded', async function () {
 		}
 	}
 
-	function openFilePickerOnce() {
+	async function openFilePickerOnce() {
 		if (isFileDialogOpen || !fileInput) return;
 		isFileDialogOpen = true;
 		showLoadingPlaceholder();
-		fileInput.click();
+		if (!isVsCodeWebviewEnvironment()) {
+			fileInput.click();
+			return;
+		}
+		try {
+			const [handle] = await window.showOpenFilePicker({
+				types: [{ description: 'Images', accept: { 'image/*': ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.svg', '.avif', '.tif', '.tiff', '.ico'] } }]
+			});
+			const file = await handle.getFile();
+			if (!file.type.startsWith('image/')) throw new Error('Select an image file.');
+			await handleFiles([file], 'selected', handle);
+		} catch (error) {
+			if (error.name !== 'AbortError') trigger_error(`Open failed: ${error.message}`);
+			if (currentImage) hidePlaceholderContent();
+			else showDefaultPlaceholder();
+		} finally {
+			isFileDialogOpen = false;
+		}
 	}
 
 	document.getElementById('open-menu-button').addEventListener('click', openFilePickerOnce);
 
 	// Dialog can close with or without a selected file; reset lock when window regains focus.
 	window.addEventListener('focus', () => {
-		if (!isFileDialogOpen) return;
+		if (!isFileDialogOpen || isVsCodeWebviewEnvironment()) return;
 		clearTimeout(fileDialogResetTimer);
 		fileDialogResetTimer = setTimeout(() => {
 			if (!isFileDialogOpen) {
@@ -1210,11 +1209,11 @@ document.addEventListener('DOMContentLoaded', async function () {
 	}
 
 	// Handle file upload
-	// @deprecated Only the forceReplace parameter is deprecated and ignored.
-	function handleFiles(files, source = 'dropped', forceReplace = false) {
+	function handleFiles(files, source = 'dropped', fileHandle = null) {
 		if (files.length > 0) {
 			const file = files[0];
 			if (file.type.startsWith('image/')) {
+				canRecoverSession = false;
 				showLoadingPlaceholder();
 				// Show loading cursor
 				document.body.style.cursor = 'wait';
@@ -1224,7 +1223,8 @@ document.addEventListener('DOMContentLoaded', async function () {
 				return new Promise((resolve, reject) => {
 					reader.onload = (e) => {
 						// displayImage handles the overlay setting internally.
-						displayImage(e.target.result, source, extension, file.name || null).then(resolve, reject);
+						displayImage(e.target.result, source, extension, file.name || null, false, null,
+							fileHandle ? { handle: fileHandle, path: fileHandle._path } : {}).then(resolve, reject);
 					};
 					reader.onerror = () => {
 						document.body.style.cursor = '';
@@ -1420,9 +1420,12 @@ document.addEventListener('DOMContentLoaded', async function () {
 
 	// Track the source of the current image (pasted, dropped, selected, generated)
 	let currentImageSource = 'generated';
+	// Keep write access scoped to this image, never to a restored session or an overlay.
+	let canvasFile = {};
 	let originalImageData = null; // Store original image data for saving
 	const insertLayerMinSize = 24;
 	let insertLayerMode = false;
+	const saveFileButton = document.getElementById('save-file-btn');
 	let insertLayerOverlay = null;
 	let insertLayerImage = null;
 	let insertLayerImagePreviewUrl = '';
@@ -1492,10 +1495,9 @@ document.addEventListener('DOMContentLoaded', async function () {
 		return `${nameWithoutExt}.${defaultExt}`;
 	}
 
-	// Use the same temporary image path format as tab-listening.
 	function generateImageFilename(source = 'generated', extension = '.webp', originalFilename = null) {
 		const originalName = getBaseNameFromPath(originalFilename);
-		const baseFilename = originalName ? `.tmp/${originalName}` : `.tmp/image-${Date.now()}${extension}`;
+		const baseFilename = originalName || `image-${Date.now()}${extension}`;
 
 		// Store the base filename and source in localStorage
 		localStorage.setItem('ufo-canvas-current-filename', baseFilename);
@@ -1509,12 +1511,13 @@ document.addEventListener('DOMContentLoaded', async function () {
 	}
 
 	function setInsertLayerUiLocked(isLocked) {
+		saveFileButton.disabled = isLocked || saveFileButton.hasAttribute('aria-busy');
 		filterMenuTrigger.classList.toggle('insert-layer-filter-active', isLocked);
 		document.getElementById('remove-background-menu-button').classList.toggle('insert-layer-filter-active', isLocked);
 		document.getElementById('upscale-menu-button').classList.toggle('insert-layer-filter-active', isLocked);
 		document.querySelectorAll('.menu-format-option').forEach(option => { option.disabled = isLocked; });
 		if (promptSection) {
-			promptSection.querySelectorAll('.format-selection, button:not(#copy-btn):not(#save-btn)').forEach((element) => {
+			promptSection.querySelectorAll('.format-selection, button:not(#copy-btn):not(#save-btn):not(#save-file-btn)').forEach((element) => {
 				element.classList.toggle('disabled', isLocked);
 				element.setAttribute('aria-disabled', isLocked ? 'true' : 'false');
 			});
@@ -2143,7 +2146,6 @@ document.addEventListener('DOMContentLoaded', async function () {
 
 		exitInsertLayerMode();
 		saveToHistory();
-		await saveImageToFilesystem(localStorage.getItem('ufo-canvas-current-filename'));
 	}
 
 	async function mergeInsertedLayerIntoCanvas() {
@@ -2190,7 +2192,6 @@ document.addEventListener('DOMContentLoaded', async function () {
 		window.ufoPaintCurrentImage = mergedImg;
 
 		saveToHistory();
-		await saveImageToFilesystem(localStorage.getItem('ufo-canvas-current-filename'));
 		exitInsertLayerMode();
 		if (!isDetectedObject) await checkUserReviewPrompt();
 	}
@@ -2199,7 +2200,8 @@ document.addEventListener('DOMContentLoaded', async function () {
 	// originalFilename parameter allows preserving the filename from chat images
 	// Replaces the canvas by default. If overlay images are enabled, inserts over the current image.
 	// @deprecated The fifth parameter, forceReplace, is ignored. Keep insertBox in the sixth position.
-	async function displayImage(src, source = 'generated', extension = null, originalFilename = null, forceReplace = false, insertBox = null) {
+	async function displayImage(src, source = 'generated', extension = null, originalFilename = null, forceReplace = false, insertBox = null, file = {}) {
+		canRecoverSession = false;
 		lastOperation = null;
 		showLoadingPlaceholder();
 		// Show loading cursor while image loads
@@ -2268,6 +2270,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 		const imageExtension = originalFilename && (source === 'inserted-from-chat' || source === 'vscode')
 			? (extension || getExtensionFromDataURL(src))
 			: getExtensionForCanvasFormat();
+		canvasFile = file;
 		generateImageFilename(source, imageExtension, originalFilename);
 		if (originalFilename) {
 			localStorage.setItem('ufo-canvas-save-basename', getBaseNameFromPath(originalFilename));
@@ -2276,7 +2279,6 @@ document.addEventListener('DOMContentLoaded', async function () {
 		history = [];
 		historyIndex = -1;
 		saveToHistory();
-		saveImageToFilesystem(localStorage.getItem('ufo-canvas-current-filename'));
 		imageCanvas.style.display = 'block';
 		hidePlaceholderContent();
 		document.body.style.cursor = '';
@@ -2357,8 +2359,36 @@ document.addEventListener('DOMContentLoaded', async function () {
 		return true;
 	};
 
-	// Try to recover previous session first
-	const recovered = loadStateFromStorage();
+	let ideImports = Promise.resolve();
+	window.addEventListener('message', ({ data }) => {
+		if (data?.type === 'canvas-startup-complete' && window.vscode) {
+			loadStateFromStorage();
+			return;
+		}
+		if (data?.type !== 'ODYSSEY_ADD_TO_CANVAS' || !data.imageData) return;
+		canRecoverSession = false;
+		ideImports = ideImports.then(async () => {
+			await canvasOverlayImagesReady;
+			showCanvasScreen();
+			const projectFile = window.vscode && data.source === 'vscode' && data.filename;
+			const originalPath = window.vscode && typeof data.originalPath === 'string'
+				? data.originalPath : projectFile ? '/' + projectFile : null;
+			await displayImage(data.imageData, data.source || 'vscode-file', null,
+				String(data.filename || '').replace(/\\/g, '/').split('/').pop() || null,
+				false, null, { path: originalPath });
+		}).catch(error => {
+			console.error(`[Canvas] import failed | filename=${data.filename} | code=${error.code} | error=${error.message}`);
+			trigger_error(error.message);
+		});
+	});
+
+	const hasFileLaunchQueue = 'launchQueue' in window && 'LaunchParams' in window && 'files' in LaunchParams.prototype;
+	const launchUrl = new URL(location.href);
+	const openingFile = hasFileLaunchQueue && launchUrl.searchParams.get('open-image') === '1';
+	if (openingFile) {
+		launchUrl.searchParams.delete('open-image');
+		window.history.replaceState(window.history.state, '', launchUrl);
+	}
 
 	if (typeof window.desktopNextImage === 'function') {
 		let importing = false;
@@ -2368,13 +2398,12 @@ document.addEventListener('DOMContentLoaded', async function () {
 			if (importing) return;
 			importing = true;
 			try {
-				await sessionRecoveryComplete;
-				await canvasOverlayImagesReady;
 				while (notified) {
 					notified = false;
 					for (;;) {
 						const response = await window.desktopNextImage();
 						if (response.status === 204) break;
+						canRecoverSession = false;
 						const filename = decodeURIComponent(response.headers.get('X-Image-Name') || '');
 						if (!filename) throw new Error(`HTTP ${response.status}: ${await response.text()}`);
 						try {
@@ -2397,18 +2426,35 @@ document.addEventListener('DOMContentLoaded', async function () {
 				importing = false;
 			}
 		}
-		window.addEventListener('desktop-images-available', openDesktopImages);
-		void openDesktopImages();
+		window.addEventListener('desktop-images-available', () => {
+			canRecoverSession = false;
+			void openDesktopImages();
+		});
+		void openDesktopImages().then(loadStateFromStorage);
+	} else if (window.vscode) {
+		if (!window.isJetBrainsWebview) window.vscode.postMessage({ type: 'canvas-ready' });
+	} else if (location.protocol === 'chrome-extension:') {
+		void tryPickupPendingCanvasImage('startup').then(loadStateFromStorage);
+	} else if (!openingFile) {
+		loadStateFromStorage();
 	}
 
-	if ('launchQueue' in window && 'LaunchParams' in window && 'files' in LaunchParams.prototype) {
+	if (hasFileLaunchQueue) {
 		launchQueue.setConsumer(async (launchParams) => {
-			await sessionRecoveryComplete;
-			await canvasOverlayImagesReady;
+			if (!launchParams.files?.length) {
+				if (openingFile) loadStateFromStorage();
+				return;
+			}
+			canRecoverSession = false;
 			for (const fileHandle of launchParams.files || []) {
-				const file = await fileHandle.getFile();
-				showCanvasScreen();
-				await handleFiles([file], 'selected');
+				try {
+					const file = await fileHandle.getFile();
+					showCanvasScreen();
+					await handleFiles([file], 'selected');
+				} catch (error) {
+					console.error(`[Canvas] open failed | filename=${fileHandle.name} | code=${error.code} | error=${error.message}`);
+					trigger_error(error.message);
+				}
 			}
 		});
 	}
@@ -2633,10 +2679,11 @@ document.addEventListener('DOMContentLoaded', async function () {
 				dataUrl = withImageMetadata(dataUrl, imageCanvas.width, imageCanvas.height);
 				const filename = getSaveAsFilename(defaultExt);
 				const isVsCodeWebview = !!(window.vscode || typeof acquireVsCodeApi !== 'undefined');
-				if (isVsCodeWebview) {
-					const vsApi = window.vscode || vscodeApi;
-					if (!vsApi) {
-						throw new Error('VS Code API not available');
+				const isNativeDesktop = window.desktopPlatform === 'linux' || window.desktopPlatform === 'darwin';
+				if (isVsCodeWebview || isNativeDesktop) {
+					const host = isNativeDesktop ? window.desktopHost : (window.vscode || vscodeApi);
+					if (!host) {
+						throw new Error(isNativeDesktop ? 'Desktop host not available' : 'VS Code API not available');
 					}
 
 					const requestId = `save_as_${Date.now()}_${Math.random().toString(36).slice(2)}`;
@@ -2656,7 +2703,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 						};
 
 						window.addEventListener('message', handleMessage);
-						vsApi.postMessage({
+						host.postMessage({
 							type: 'save-as-image',
 							requestId,
 							filename,
@@ -2664,7 +2711,8 @@ document.addEventListener('DOMContentLoaded', async function () {
 							base64Data: String(dataUrl).split(',')[1] || ''
 						});
 					});
-					console.log(`[Canvas] export-complete | action=vscode-save-as | format=${savedFormat} | filename=${saveResult?.filename || filename} | dataUrlLength=${String(dataUrl || '').length}`);
+					if (saveResult.cancelled) return;
+					console.log(`[Canvas] export-complete | action=${isNativeDesktop ? 'desktop' : 'vscode'}-save-as | format=${savedFormat} | filename=${saveResult?.filename || filename} | dataUrlLength=${String(dataUrl || '').length}`);
 					return;
 				}
 
@@ -2684,6 +2732,110 @@ document.addEventListener('DOMContentLoaded', async function () {
 	}
 
 	document.getElementById('save-btn').addEventListener('click', () => saveCanvasAs(getSelectedCanvasFormat()));
+
+	saveFileButton.hidden = !isVsCodeWebviewEnvironment() && !['windows', 'linux', 'darwin'].includes(window.desktopPlatform);
+
+	async function writeCanvasFile(target, temporary = false) {
+		const format = getSelectedCanvasFormat();
+		const name = getSaveAsFilename(getExtensionForCanvasFormat(format).slice(1));
+		const canvas = createCanvasExportSource(format);
+		const settings = JSON.parse(localStorage.getItem('ufo-canvas-format-settings') || '{}');
+		const quality = format === 'jpeg' ? (settings.jpeg?.quality ?? 85) / 100
+			: settings.webp?.lossless ? 1 : (settings.webp?.quality ?? 80) / 100;
+		const mime = 'image/' + format;
+		const width = canvas.width;
+		const height = canvas.height;
+		const metadata = activeImageMetadata;
+		let output = canvas;
+		if (format === 'jpeg') {
+			output = document.createElement('canvas');
+			output.width = width;
+			output.height = height;
+			const context = output.getContext('2d');
+			context.fillStyle = '#fff';
+			context.fillRect(0, 0, width, height);
+			context.drawImage(canvas, 0, 0);
+		}
+		const blob = await new Promise(resolve => output.toBlob(resolve, mime, quality));
+		if (!blob || blob.type !== mime) throw new Error(`Could not encode ${format}.`);
+		const image = await withImageMetadataBlob(blob, width, height, metadata);
+		if (canvasFile !== target) throw new Error('The active image changed.');
+
+		let handle = target.handle;
+		const root = window.persistentDirectoryHandle;
+		if (temporary) {
+			const folder = root || await window.showDirectoryPicker({ mode: 'readwrite' });
+			const temp = await folder.getDirectoryHandle('.tmp', { create: true });
+			handle = await temp.getFileHandle(name, { create: true });
+		} else {
+			if (!handle && root && target.path && getCanvasFormatFromFilename(target.path) === format) {
+				const base = root._path.replace(/\\/g, '/').replace(/\/$/, '') + '/';
+				const path = target.path.replace(/\\/g, '/');
+				if (path.startsWith(base)) {
+					const parts = path.slice(base.length).split('/');
+					const filename = parts.pop();
+					let directory = root;
+					for (const part of parts) directory = await directory.getDirectoryHandle(part);
+					handle = await directory.getFileHandle(filename);
+				}
+			}
+			if (!handle || handle._path.toLowerCase().split(/[\\/]/).includes('.tmp') || getCanvasFormatFromFilename(handle.name) !== format) {
+				const extensions = format === 'jpeg' ? ['.jpg', '.jpeg'] : ['.' + format];
+				handle = await window.showSaveFilePicker({
+					suggestedName: name,
+					types: [{ description: format.toUpperCase(), accept: { [mime]: extensions } }]
+				});
+				if (getCanvasFormatFromFilename(handle.name) !== format) {
+					throw new Error(`Choose a file ending in ${extensions.join(' or ')}.`);
+				}
+			}
+			if (handle._path.toLowerCase().split(/[\\/]/).includes('.tmp')) throw new Error('Choose a save location outside .tmp.');
+		}
+
+		if (canvasFile !== target) throw new Error('The active image changed.');
+		const writable = await handle.createWritable();
+		try {
+			await writable.write(image);
+			await writable.close();
+		} catch (error) {
+			await writable.abort();
+			throw error;
+		}
+		if (temporary) return '/.tmp/' + handle.name;
+		if (canvasFile === target) {
+			target.handle = handle;
+			target.path = handle._path;
+			localStorage.setItem('ufo-canvas-save-basename', handle.name);
+		}
+	}
+
+	saveFileButton.addEventListener('click', async () => {
+		if (saveFileButton.hidden || saveFileButton.disabled || insertLayerMode || moveButton.disabled) return;
+		if (!currentImage) return trigger_error('No image to save');
+		if (activeAiOperations.size || historyRestoreInFlight) return trigger_notice('Wait for image processing to finish.');
+		const target = canvasFile;
+		const icon = saveFileButton.querySelector('.btn-canvas-icon');
+		const originalIcon = icon.textContent;
+		saveFileButton.disabled = true;
+		saveFileButton.setAttribute('aria-busy', 'true');
+		saveFileButton.title = 'Saving…';
+		icon.textContent = '⏳';
+		try {
+			await waitForNextCanvasPaint();
+			if (target !== canvasFile || insertLayerMode) return;
+			await writeCanvasFile(target);
+			trigger_notice('Image saved.');
+		} catch (error) {
+			if (error.name === 'AbortError') return;
+			console.error(`[Canvas] save failed | code=${error.code} | error=${error.message}`);
+			trigger_error(`Save failed: ${error.message}`);
+		} finally {
+			icon.textContent = originalIcon;
+			saveFileButton.title = 'Save';
+			saveFileButton.removeAttribute('aria-busy');
+			saveFileButton.disabled = insertLayerMode;
+		}
+	});
 
 	document.querySelectorAll('.menu-format-option').forEach(option => {
 		option.addEventListener('click', async () => {
@@ -2930,20 +3082,27 @@ document.addEventListener('DOMContentLoaded', async function () {
 				trigger_error('No image to insert');
 				return;
 			}
-			if (activeAiOperations.size || historyRestoreInFlight) return;
+			if (activeAiOperations.size || historyRestoreInFlight || saveFileButton.disabled) return;
 			moveButton.disabled = true;
 			try {
-				exitAllToolModes();
-				const filename = `.tmp/${getSaveAsFilename(getExtensionForCanvasFormat().slice(1))}`;
-				const savedFilename = await saveImageToFilesystem(filename, true);
-				if (!savedFilename) return;
+				const target = canvasFile;
+				let path = target.path?.replace(/\\/g, '/');
+				if (path) {
+					const root = window.persistentDirectoryHandle?._path?.replace(/\\/g, '/').replace(/\/$/, '');
+					if (root && path.startsWith(root + '/')) path = path.slice(root.length);
+				} else {
+					if (window.isJetBrainsWebview) return trigger_notice('Save the image before inserting its path.');
+					path = await writeCanvasFile(target, true);
+					if (target !== canvasFile) return;
+				}
 				window.vscode.postMessage({
 					type: 'REPLACE_SELECTION_ON_PAGE',
-					replacementText: '/' + savedFilename,
+					replacementText: path,
 					source: 'canvas-insert',
 					timestamp: Date.now()
 				});
 			} catch (error) {
+				if (error.name === 'AbortError') return;
 				console.error(`[Canvas] insert-failed | reason=${error?.message || String(error)}`);
 				trigger_error(`Insert failed: ${error?.message || String(error)}`);
 			} finally {
@@ -3282,7 +3441,6 @@ document.addEventListener('DOMContentLoaded', async function () {
 		if (currentImage && window.saveStateToStorage) {
 			window.saveStateToStorage();
 		}
-		saveImageToFilesystem(localStorage.getItem('ufo-canvas-current-filename'));
 		return true;
 	}
 
@@ -3601,7 +3759,6 @@ document.addEventListener('DOMContentLoaded', async function () {
 		if (window.saveStateToStorage) {
 			window.saveStateToStorage();
 		}
-		await saveImageToFilesystem(localStorage.getItem('ufo-canvas-current-filename'));
 	}
 
 	async function syncCurrentImageFromCanvas() {
@@ -3624,7 +3781,6 @@ document.addEventListener('DOMContentLoaded', async function () {
 		if (window.saveStateToStorage) {
 			window.saveStateToStorage();
 		}
-		await saveImageToFilesystem(localStorage.getItem('ufo-canvas-current-filename'));
 	}
 
 	function exportCanvasRegionToDataUrl(regionRect) {
@@ -4023,7 +4179,6 @@ document.addEventListener('DOMContentLoaded', async function () {
 		saveToHistory();
 		imageCanvas.style.display = 'block';
 		hidePlaceholderContent();
-		await saveImageToFilesystem(localStorage.getItem('ufo-canvas-current-filename'));
 	}
 
 	function analyzeSocialResizeEdgeColors(previewCanvas) {
@@ -4588,7 +4743,6 @@ document.addEventListener('DOMContentLoaded', async function () {
 
 					// Save to storage
 					saveStateToStorage();
-					saveImageToFilesystem(localStorage.getItem('ufo-canvas-current-filename'));
 
 					// Update undo/redo buttons
 					updateHistoryButtons();
@@ -5334,7 +5488,6 @@ document.addEventListener('DOMContentLoaded', async function () {
 			}
 			exitCropMode();
 			saveToHistory();
-			await saveImageToFilesystem(localStorage.getItem('ufo-canvas-current-filename'));
 			return;
 		}
 		// Get cropped image data
@@ -5354,7 +5507,6 @@ document.addEventListener('DOMContentLoaded', async function () {
 
 		// Save to history
 		saveToHistory();
-		await saveImageToFilesystem(localStorage.getItem('ufo-canvas-current-filename'));
 
 		// Exit crop mode
 		exitCropMode();
@@ -5899,7 +6051,6 @@ document.addEventListener('DOMContentLoaded', async function () {
 
 			// Save to history
 			saveToHistory();
-			saveImageToFilesystem(localStorage.getItem('ufo-canvas-current-filename'));
 			return true;
 		}
 
@@ -6254,17 +6405,13 @@ document.addEventListener('DOMContentLoaded', async function () {
                     <div>
                         <input type="radio" id="replace-color-mode" name="alpha-mode" value="replace-color" ${prefs.mode === 'replace-color' ? 'checked' : ''}>
                         <label for="replace-color-mode">Replace with Color</label>
+                        <input type="color" id="replacement-color" aria-label="Replacement Color" value="${prefs.replacementColor}">
                     </div>
                 </div>
                 <div class="mode-buttons">
                     <button id="color-to-alpha-apply">Apply</button>
                     <button id="color-to-alpha-cancel">Cancel</button>
                 </div>
-            </div>
-
-            <div id="replace-color-section" style="display: ${prefs.mode === 'replace-color' ? 'block' : 'none'}; margin-top: 10px;">
-                <label>Replacement Color:</label>
-                <input type="color" id="replacement-color" value="${prefs.replacementColor}">
             </div>
         `;
 
@@ -6278,7 +6425,6 @@ document.addEventListener('DOMContentLoaded', async function () {
 		const toleranceDisplay = colorToAlphaOverlay.querySelector('#tolerance-display');
 		const colorToAlphaModeRadio = colorToAlphaOverlay.querySelector('#color-to-alpha-mode');
 		const replaceColorModeRadio = colorToAlphaOverlay.querySelector('#replace-color-mode');
-		const replaceColorSection = colorToAlphaOverlay.querySelector('#replace-color-section');
 		const replacementColorInput = colorToAlphaOverlay.querySelector('#replacement-color');
 		const applyBtn = colorToAlphaOverlay.querySelector('#color-to-alpha-apply');
 		const cancelBtn = colorToAlphaOverlay.querySelector('#color-to-alpha-cancel');
@@ -6303,11 +6449,9 @@ document.addEventListener('DOMContentLoaded', async function () {
 			if (state.mode === 'replace-color') {
 				replaceColorModeRadio.checked = true;
 				colorToAlphaModeRadio.checked = false;
-				replaceColorSection.style.display = 'grid';
 			} else {
 				colorToAlphaModeRadio.checked = true;
 				replaceColorModeRadio.checked = false;
-				replaceColorSection.style.display = 'none';
 			}
 			suppressColorAlphaHistory = false;
 		};
@@ -6444,7 +6588,6 @@ document.addEventListener('DOMContentLoaded', async function () {
 		// Mode change handlers
 		colorToAlphaModeRadio.addEventListener('change', function () {
 			if (this.checked) {
-				replaceColorSection.style.display = 'none';
 				saveCurrentPrefs();
 				// Removed for simplicity: color-tool settings are not Undo steps.
 				// pushColorAlphaState();
@@ -6453,7 +6596,6 @@ document.addEventListener('DOMContentLoaded', async function () {
 
 		replaceColorModeRadio.addEventListener('change', function () {
 			if (this.checked) {
-				replaceColorSection.style.display = 'grid';
 				saveCurrentPrefs();
 				// Removed for simplicity: color-tool settings are not Undo steps.
 				// pushColorAlphaState();
@@ -6610,7 +6752,6 @@ document.addEventListener('DOMContentLoaded', async function () {
 		if (currentImage && window.saveStateToStorage) {
 			window.saveStateToStorage();
 		}
-		saveImageToFilesystem(localStorage.getItem('ufo-canvas-current-filename'));
 
 		const mode = replacementColor ? 'color replacement' : 'make transparent';
 	}
@@ -6749,7 +6890,6 @@ document.addEventListener('DOMContentLoaded', async function () {
 				}
 
 				updateHistoryButtons();
-				saveImageToFilesystem(localStorage.getItem('ufo-canvas-current-filename'));
 			};
 
 		// Function to undo brush stroke
@@ -6915,7 +7055,6 @@ document.addEventListener('DOMContentLoaded', async function () {
 						if (currentImage && window.saveStateToStorage) {
 							window.saveStateToStorage();
 						}
-						saveImageToFilesystem(localStorage.getItem('ufo-canvas-current-filename'));
 					})
 					.catch((error) => {
 						console.error('Failed to restore canceled brush session', error);
@@ -7173,7 +7312,6 @@ document.addEventListener('DOMContentLoaded', async function () {
 				}
 
 				updateHistoryButtons();
-				saveImageToFilesystem(localStorage.getItem('ufo-canvas-current-filename'));
 			};
 
 		// Function to undo arrow stroke
@@ -7415,7 +7553,6 @@ document.addEventListener('DOMContentLoaded', async function () {
 						if (currentImage && window.saveStateToStorage) {
 							window.saveStateToStorage();
 						}
-						saveImageToFilesystem(localStorage.getItem('ufo-canvas-current-filename'));
 					})
 					.catch((error) => {
 						console.error('Failed to restore canceled arrow session', error);
@@ -7542,7 +7679,6 @@ document.addEventListener('DOMContentLoaded', async function () {
 
 		// Save to history
 		saveToHistory();
-		saveImageToFilesystem(localStorage.getItem('ufo-canvas-current-filename'));
 	}
 
 	function rotateImage() {
@@ -7641,7 +7777,6 @@ document.addEventListener('DOMContentLoaded', async function () {
 			lastOperation = null;
 			closeRotation();
 			saveToHistory();
-			await saveImageToFilesystem(localStorage.getItem('ufo-canvas-current-filename'));
 		};
 		fitRotationFrame();
 		input.focus();
@@ -7669,7 +7804,6 @@ document.addEventListener('DOMContentLoaded', async function () {
 
 		// Save to history
 		saveToHistory();
-		saveImageToFilesystem(localStorage.getItem('ufo-canvas-current-filename'));
 
 		showHistoryControls();
 	}
@@ -7850,7 +7984,6 @@ document.addEventListener('DOMContentLoaded', async function () {
 
 	// Initialize zoom functionality
 	addCanvasZoomListener();
-	tryPickupPendingCanvasImage('startup');
 });
 
 async function tryPickupPendingCanvasImage(reason = 'startup') {
@@ -7984,100 +8117,6 @@ if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
 	});
 }
 
-/**
- * Save the canvas image to its own output folder.
- * @param {string} targetFilename - The filename to save to (e.g., '.tmp/image-123.webp')
- */
-let canvasOutputDirectoryHandle = null;
-async function saveImageToFilesystem(targetFilename, explicitInsert = false) {
-	const isIde = typeof acquireVsCodeApi !== 'undefined' || !!window.vscode;
-	if (isIde && !explicitInsert) return;
-	if (!canvasOutputDirectoryHandle && !explicitInsert) return;
-
-	if (!targetFilename) {
-		return;
-	}
-
-	try {
-		if (explicitInsert && !canvasOutputDirectoryHandle) {
-			canvasOutputDirectoryHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
-		}
-		// Get current canvas
-		const canvas = document.getElementById('image-canvas');
-		if (!canvas) {
-			if (explicitInsert) throw new Error('Canvas not found.');
-			return;
-		}
-
-		// Normalize filename - remove leading slash for filesystem operations
-		let normalizedFilename = targetFilename.replace(/\.[^/.]+$/, '') + getExtensionForCanvasFormat();
-		if (normalizedFilename.startsWith('/')) {
-			normalizedFilename = normalizedFilename.substring(1);
-		}
-
-		// Support subdirectories in targetFilename
-		let currentHandle = canvasOutputDirectoryHandle;
-		const pathParts = normalizedFilename.replace(/\\/g, '/').split('/');
-
-		// Navigate/create subdirectories if needed
-		for (let i = 0; i < pathParts.length - 1; i++) {
-			const part = pathParts[i];
-			if (!part) continue;
-			try {
-				currentHandle = await currentHandle.getDirectoryHandle(part, { create: true });
-			} catch (e) {
-				if (explicitInsert) throw e;
-			}
-		}
-
-		const fileName = pathParts[pathParts.length - 1];
-
-		// Keep the original filename; the selected format controls the encoded bytes.
-		const savedFormat = getSelectedCanvasFormat();
-
-		// Determine MIME type based on saved format
-		let mimeType = 'image/webp';
-		let quality = 0.8;
-		switch (savedFormat) {
-			case 'png':
-				mimeType = 'image/png';
-				quality = undefined; // PNG doesn't use quality
-				break;
-			case 'jpeg':
-				mimeType = 'image/jpeg';
-				quality = 0.85;
-				break;
-			case 'webp':
-			default:
-				mimeType = 'image/webp';
-				quality = 0.8;
-		}
-
-		// Convert canvas to blob
-		let imageBlob = await new Promise((resolve) => {
-			canvas.toBlob(resolve, mimeType, quality);
-		});
-
-		if (!imageBlob) {
-			if (explicitInsert) throw new Error('Could not encode the image.');
-			return;
-		}
-
-		// Create and write the file
-		imageBlob = await withImageMetadataBlob(imageBlob, canvas.width, canvas.height);
-		const fileHandle = await currentHandle.getFileHandle(fileName, { create: true });
-		const writable = await fileHandle.createWritable();
-		await writable.write(imageBlob);
-		await writable.close();
-		console.log(`[Canvas] filesystem-save-complete | filename=${normalizedFilename} | format=${savedFormat} | mimeType=${mimeType} | bytes=${imageBlob.size}`);
-		return normalizedFilename;
-
-	} catch (saveError) {
-		console.error(`[Canvas] filesystem-save-failed | target=${targetFilename} | reason=${saveError?.message || String(saveError)}`);
-		if (explicitInsert) trigger_error(`Image save failed: ${saveError?.message || String(saveError)}`);
-	}
-}
-
 // // Function to insert image to main page via Chrome extension
 // async function insertImageToMainPage(options = {}) {
 	// const insertRequestId = options.insertRequestId || `canvas-${Date.now()}`;
@@ -8155,8 +8194,6 @@ async function saveImageToFilesystem(targetFilename, explicitInsert = false) {
 				// trigger_error(`Insert failed: ${chrome.runtime.lastError.message}`);
 			// } else if (response && response.success) {
 				// console.log(`[Canvas] insert-complete | requestId=${insertRequestId} | target=web-page | format=${savedFormat} | filename=${rootFilename} | elementType=${response.elementType || 'unknown'} | dataPrefix=${String(base64Image || '').slice(0, 60)} | dataLength=${String(base64Image || '').length}`);
-				// // Success - save to filesystem after message sent
-				// await saveImageToFilesystem(rootFilename);
 				// await checkUserReviewPrompt();
 			// } else {
 				// const errorMsg = response && response.error ? response.error : 'Unknown error';
@@ -8184,26 +8221,6 @@ window.addEventListener("load", function () {
 	const canvasButton = document.getElementById('canvas-button');
 	const canvasDiv = document.getElementById('canvasdiv');
 	const fileInput = document.getElementById('file-input');
-
-	// Listen for messages to show canvas and display image
-	window.addEventListener('message', function (event) {
-		if (event.data && event.data.type === 'ODYSSEY_ADD_TO_CANVAS') {
-			if (event.data.imageData) {
-				// Show canvas screen first
-				showCanvasScreen();
-
-				// Display the image
-				if (typeof window.ufoPaintDisplayImage === 'function') {
-					window.ufoPaintDisplayImage(
-						event.data.imageData,
-						'vscode-file',
-						null,
-						String(event.data.filename || '').replace(/\\/g, '/').split('/').pop() || null
-					);
-				}
-			}
-		}
-	});
 
 	// if (canvasButton && canvasDiv) {
 	// 	canvasButton.addEventListener('click', function (e) {
@@ -8384,9 +8401,9 @@ document.addEventListener('DOMContentLoaded', function () {
 	};
 	updateFormatSettings(savedFormat);
 
-	// Auto-save on format change
+	// Changing format only updates the export preference.
 	formatOptions.forEach(option => {
-		option.addEventListener('click', async function () {
+		option.addEventListener('click', function () {
 			const format = this.dataset.format;
 			formatOptions.forEach(opt => {
 				const selected = opt.dataset.format === format;
@@ -8395,11 +8412,6 @@ document.addEventListener('DOMContentLoaded', function () {
 			});
 			localStorage.setItem('ufo-canvas-selected-format', format);
 			updateFormatSettings(format);
-
-			const storedFilename = localStorage.getItem('ufo-canvas-current-filename');
-			if (currentImage && storedFilename && canvasOutputDirectoryHandle) {
-				await saveImageToFilesystem(storedFilename);
-			}
 		});
 	});
 

@@ -21,7 +21,7 @@
 	},
 	"file_handlers": [
 		{
-			"action": "www/index.html",
+			"action": "www/index.html?open-image=1",
 			"accept": {
 				"image/jpeg": [
 					".jpg",

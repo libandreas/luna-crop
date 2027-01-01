@@ -1030,24 +1030,8 @@ only screen and (min-width: 900px) {
 	min-width: 12vw;
 }
 
-#color-to-alpha-overlay #replace-color-section {
-	grid-column: 1 / -1;
-	display: grid;
-	grid-template-columns: auto 1fr;
-	gap: 1vw;
-	align-items: center;
-	padding: 6px 0;
-	border-top: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-#color-to-alpha-overlay #replace-color-section label {
-	grid-column: 1;
-	margin: 0;
-}
-
-#color-to-alpha-overlay #replace-color-section input[type="color"] {
-	grid-column: 2;
-	justify-self: start;
+#color-to-alpha-overlay #replace-color-mode:not(:checked) ~ #replacement-color {
+	display: none;
 }
 
 /* Color Picker Group - for all tools with color picker + dropper */
@@ -1057,7 +1041,8 @@ only screen and (min-width: 900px) {
 	align-items: center;
 }
 
-.color-picker-group input[type="color"] {
+.color-picker-group input[type="color"],
+#color-to-alpha-overlay #replacement-color {
 	width: 40px;
 	height: 25px;
 	border: none;
@@ -1737,6 +1722,15 @@ only screen and (min-width: 900px) {
 	border-radius: 12px;
 	background: rgb(0 0 0 / 30%);
 	color: white;
+}
+
+#save-file-btn[hidden] {
+	display: none;
+}
+
+#save-file-btn {
+	background: #ffdbad;
+	color: #382510;
 }
 
 .btn-canvas:disabled {
