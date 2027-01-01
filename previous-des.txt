@@ -1,0 +1,87 @@
+Luna Crop puts a fast image editor right in your sidebar or desktop—no heavy apps, no cloud uploads. Drop a photo or capture your window, clean it up with local AI, and drag the finished image straight into your website, email, or chat.
+
+🌃 Crop & Remove Backgrounds Locally
+
+Cut out subjects and frame your shot in seconds with local AI that never leaves your device.
+
+1. Drop or paste an image (e.g., a product photo with a cluttered background).
+
+2. Pick a ratio (Free, 1:1, 16:9, 9:16, 21:9) to crop, then click Remove Background.
+
+3. Export a clean transparent PNG or WebP ready for your site or design.
+
+🛸 Lift, Move & Erase Objects
+
+Rearrange photos or remove unwanted elements—local AI automatically fills the background underneath.
+
+• Lift: Click an object (e.g., reposition a person inside a landscape photo), drag it into place, and click Merge or Delete.
+
+• Magic Eraser: Brush over an unwanted item (e.g., erase a stray sign or power line) to clean the photo cleanly.
+
+📤 Seamless Drag & Drop to Your Website
+
+Skip saving to your Downloads folder and browsing for files to upload.
+
+1. Choose PNG, JPEG, or WebP to optimize file size.
+
+2. Drag directly from the Move button straight into your page—for example, drop a cut-out product.webp into WooCommerce, WordPress, Gmail, or chat.
+
+3. Or click Copy to clipboard or Save to disk anytime.
+
+🔍 Restore Lost Details
+
+Sharpen blurry, low-resolution, or compressed graphics locally on your machine.
+
+1. Open an older or low-res asset—for example, a faded family photo or blurry company logo.
+
+2. Click Restore Details to sharpen soft edges and recover clarity locally.
+
+3. Save or drag the refreshed image straight into your layout.
+
+↔️ Resize & Frame for Web and Social
+
+Adapt one image to any layout without awkward cropping.
+
+1. Choose Resize and pick a preset (such as 1080×1080 Square, 1200×630 Open Graph, 1280×720 Thumbnail, Banner) or enter custom pixels.
+
+2. Preview Contain or Cover alignment (Left, Center, Right, Top, Bottom) so the subject stays centered.
+
+3. Apply and export in one click.
+
+📦 Bulk Background Remover for Product Photos
+
+Open your product photos folder and select the images you want to prepare in one go.
+
+1. Choose Crop or Resize.
+
+2. Enter the dimensions you need, such as 1200 × 1200 for square product listings.
+
+3. Choose the output format (WebP, JPEG, or PNG).
+
+4. Choose whether to remove the backgrounds with AI.
+
+5. Click Process to apply the settings to the whole batch.
+
+Luna processes the photos locally on your device and saves the changes automatically. Keep a backup of your original photos before processing.
+
+📷 Paste, Drop, Screen Capture & Camera
+
+Start editing from whatever is in front of you—no "File -> Open" hunting.
+
+• Capture: Grab part of your active browser tab—for example, screenshot a UI bug, add arrows and text notes, and share it in seconds.
+
+• Camera: Snap a quick photo directly from your computer camera onto the canvas.
+
+• Drag & Paste: Drop any image file or paste from your clipboard straight into the sidebar to begin.
+
+🎨 Practical Everyday Editing Tools
+
+Everything else you need for daily web prep, with full undo/redo history:
+
+• Annotations: Add text labels, callouts, freehand brush strokes, and arrows.
+
+• Layers & Watermarks: Drop extra logos, badges, or stamps onto your canvas and merge layers.
+
+• Color to Alpha & Filters: Turn a solid background color transparent (or replace a color), rotate/mirror, and fine-tune exposure, clarity, contrast, and sharpen.
+
+https://ceres-assistant.com/luna-crop/

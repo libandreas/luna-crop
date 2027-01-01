@@ -1,0 +1,155 @@
+{
+	"name": "luna-image-tools",
+	"displayName": "Local AI Image Editor / Luna Crop",
+	"description": "Crop, resize and convert images. Remove backgrounds with local AI. All offline, no uploads.",
+	"keywords": [
+		"image",
+		"image editor",
+		"photo",
+		"photo editor",
+		"crop",
+		"resize",
+		"image resizer",
+		"convert",
+		"image converter",
+		"compress",
+		"image compressor",
+		"png",
+		"jpg",
+		"jpeg",
+		"webp",
+		"remove background",
+		"background remover",
+		"background removal",
+		"png to jpg",
+		"jpg to png",
+		"png to webp",
+		"transparent",
+		"drawing",
+		"image upscaler",
+		"ocr",
+		"screenshots"
+	],
+	"version": "27.1.0",
+	"publisher": "pa-andreas",
+	"author": "Andreas Express",
+	"homepage": "https://libandreas.github.io/luna-crop/",
+	"icon": "favicon-2.png",
+	"main": "extension-2.js",
+	"engines": {
+		"vscode": "^1.80.0"
+	},
+	"activationEvents": [
+		"onView:LunaCanvas",
+		"onCommand:luna.addImageToCanvas"
+	],
+	"chromeBuild": {
+		"workerImport": {
+			"from": "./ai-online.js",
+			"to": "./ai-local.js"
+		},
+		"localWorkers": [
+			"www/worker.xnv.4.min.js",
+			"www/worker.xnv.5.min.js",
+			"www/worker.xnv.6.min.js",
+			"www/worker.xnv.7.min.js"
+		],
+		"requiredAssets": [
+			"www/ai-local.js",
+			"www/transformers.xnv.3.min.js",
+			"wasm/ort.bundle.min.mjs",
+			"wasm/ort-wasm-simd-threaded.jsep.mjs",
+			"wasm/ort-wasm-simd-threaded.jsep.wasm",
+			"transformers-wasm/ort-wasm-simd-threaded.jsep.mjs",
+			"transformers-wasm/ort-wasm-simd-threaded.jsep.wasm",
+			"transformers-wasm/ort-wasm-simd-threaded.mjs",
+			"transformers-wasm/ort-wasm-simd-threaded.wasm"
+		],
+		"omitScripts": {
+			"www/bulk-edit.html": [
+				"goatcounter.js"
+			]
+		}
+	},
+	"devDependencies": {
+		"@types/node": "^22.14.1",
+		"@types/vscode": "1.80.0",
+		"@vscode/vsce": "^3.3.2",
+		"clean-css": "^5.3.3",
+		"terser": "^5.46.2",
+		"yazl": "^2.5.1"
+	},
+	"license": "Proprietary",
+	"categories": [
+		"Visualization",
+		"Other"
+	],
+	"contributes": {
+		"configuration": {
+			"title": "Luna Image Editor",
+			"properties": {
+				"skia.storage": {
+					"type": "object",
+					"scope": "application",
+					"default": {},
+					"additionalProperties": {
+						"type": "string"
+					},
+					"description": "Luna Image Editor text settings and credentials."
+				}
+			}
+		},
+		"viewsContainers": {
+			"activitybar": [
+				{
+					"id": "LunaSidebar",
+					"title": "Luna Image Editor",
+					"icon": "./favicon-2.svg"
+				}
+			]
+		},
+		"views": {
+			"LunaSidebar": [
+				{
+					"type": "webview",
+					"id": "LunaCanvas",
+					"name": "Canvas",
+					"icon": "./favicon-2.svg"
+				}
+			]
+		},
+		"commands": [
+			{
+				"command": "luna.addImageToCanvas",
+				"title": "Add to Luna Image Editor",
+				"icon": {
+					"light": "./favicon-2-light.svg",
+					"dark": "./favicon-2-dark.svg"
+				}
+			}
+		],
+		"menus": {
+			"explorer/context": [
+				{
+					"command": "luna.addImageToCanvas",
+					"when": "resourceScheme == file && resourceExtname =~ /\\.(jpg|jpeg|png|webp|gif|bmp|svg)$/i",
+					"group": "5_cutcopypaste@100"
+				}
+			],
+			"editor/title": [
+				{
+					"command": "luna.addImageToCanvas",
+					"when": "resourceScheme == file && resourceExtname =~ /\\.(jpg|jpeg|png|webp|gif|bmp|svg)$/i",
+					"group": "navigation"
+				}
+			],
+			"editor/title/context": [
+				{
+					"command": "luna.addImageToCanvas",
+					"when": "resourceScheme == file && resourceExtname =~ /\\.(jpg|jpeg|png|webp|gif|bmp|svg)$/i",
+					"group": "5_cutcopypaste@100"
+				}
+			]
+		}
+	}
+}

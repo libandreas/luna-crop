@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Test Remove Background</title>
+	<style>
+		* {
+			box-sizing: border-box;
+		}
+
+		body {
+			margin: 0;
+			min-height: 100vh;
+			padding: 28px;
+			background: #111318;
+			color: #f4f6fb;
+			font-family: Arial, sans-serif;
+		}
+
+		main {
+			width: min(1100px, 100%);
+			margin: 0 auto;
+		}
+
+		h1 {
+			margin: 0 0 8px;
+			font-size: 26px;
+		}
+
+		.description {
+			margin: 0 0 22px;
+			color: #aeb5c4;
+		}
+
+		.drop-zone {
+			display: grid;
+			place-items: center;
+			min-height: 190px;
+			padding: 28px;
+			border: 2px dashed #59647a;
+			border-radius: 16px;
+			background: #191d25;
+			text-align: center;
+			cursor: pointer;
+			transition: border-color 160ms ease, background 160ms ease;
+		}
+
+		.drop-zone.dragging {
+			border-color: #7ca4ff;
+			background: #202838;
+		}
+
+		.drop-zone strong {
+			display: block;
+			margin-bottom: 8px;
+			font-size: 18px;
+		}
+
+		.drop-zone span {
+			color: #aeb5c4;
+		}
+
+		input[type="file"] {
+			display: none;
+		}
+
+		.status {
+			min-height: 24px;
+			margin: 16px 2px;
+			color: #b9c9ee;
+		}
+
+		.results {
+			display: grid;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: 18px;
+		}
+
+		.result-card {
+			min-width: 0;
+			padding: 14px;
+			border: 1px solid #2b3240;
+			border-radius: 14px;
+			background: #191d25;
+		}
+
+		.result-card h2 {
+			margin: 0 0 12px;
+			font-size: 15px;
+			font-weight: 600;
+		}
+
+		.model-status {
+			min-height: 34px;
+			margin: -4px 0 10px;
+			color: #aeb5c4;
+			font-size: 13px;
+		}
+
+		.preview {
+			display: grid;
+			place-items: center;
+			min-height: 300px;
+			border-radius: 10px;
+			background-color: #ffffff;
+			background-image:
+				linear-gradient(45deg, #d9d9d9 25%, transparent 25%),
+				linear-gradient(-45deg, #d9d9d9 25%, transparent 25%),
+				linear-gradient(45deg, transparent 75%, #d9d9d9 75%),
+				linear-gradient(-45deg, transparent 75%, #d9d9d9 75%);
+			background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+			background-size: 20px 20px;
+			overflow: hidden;
+		}
+
+		.preview img {
+			display: block;
+			max-width: 100%;
+			max-height: 65vh;
+			object-fit: contain;
+		}
+
+		.placeholder {
+			color: #555f72;
+		}
+
+		@media (max-width: 720px) {
+			body {
+				padding: 18px;
+			}
+
+			.results {
+				grid-template-columns: 1fr;
+			}
+		}
+	</style>
+</head>
+<body>
+	<main>
+		<h1>Test Remove Background</h1>
+		<p class="description">Compare BEN2 and U2NetP with the same image.</p>
+
+		<label id="drop-zone" class="drop-zone" for="image-input">
+			<span>
+				<strong>Paste or drop an image</strong>
+				<span>You can also click here to choose a file</span>
+			</span>
+		</label>
+		<input id="image-input" type="file" accept="image/*">
+
+		<div id="status" class="status">Waiting for an image</div>
+
+		<section class="results">
+			<div class="result-card">
+				<h2>Original</h2>
+				<div class="preview">
+					<span id="original-placeholder" class="placeholder">No image</span>
+					<img id="original-image" alt="Original image" hidden>
+				</div>
+			</div>
+
+			<div class="result-card">
+				<h2>U2NetP result</h2>
+				<div id="u2net-status" class="model-status">Waiting</div>
+				<div class="preview">
+					<span id="u2net-placeholder" class="placeholder">The result will appear here</span>
+					<img id="u2net-image" alt="U2NetP background removal result" hidden>
+				</div>
+			</div>
+
+			<div class="result-card">
+				<h2>BEN2 result</h2>
+				<div id="ben2-status" class="model-status">Waiting for U2NetP</div>
+				<div class="preview">
+					<span id="ben2-placeholder" class="placeholder">BEN2 will start after U2NetP</span>
+					<img id="ben2-image" alt="BEN2 background removal result" hidden>
+				</div>
+			</div>
+		</section>
+	</main>
+
+	<script type="module">
+		import {
+			env,
+			pipeline
+		} from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3/dist/transformers.min.js';
+		import * as ort from 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.24.1/dist/ort.bundle.min.mjs';
+
+		const BEN2_MODEL_ID = 'onnx-community/BEN2-ONNX';
+		const U2NET_MODEL_URL = 'https://huggingface.co/bluefoxcreation/background-removers/resolve/main/u2netp.onnx';
+		const U2NET_SIZE = 320;
+		const IMAGE_MEAN = [0.485, 0.456, 0.406];
+		const IMAGE_STD = [0.229, 0.224, 0.225];
+
+		const dropZone = document.getElementById('drop-zone');
+		const imageInput = document.getElementById('image-input');
+		const status = document.getElementById('status');
+		const originalImage = document.getElementById('original-image');
+		const ben2Image = document.getElementById('ben2-image');
+		const u2netImage = document.getElementById('u2net-image');
+		const originalPlaceholder = document.getElementById('original-placeholder');
+		const ben2Placeholder = document.getElementById('ben2-placeholder');
+		const u2netPlaceholder = document.getElementById('u2net-placeholder');
+		const ben2Status = document.getElementById('ben2-status');
+		const u2netStatus = document.getElementById('u2net-status');
+
+		let removerPromise = null;
+		let u2netSessionPromise = null;
+		let activeBackend = null;
+		let originalObjectUrl = null;
+		let ben2ObjectUrl = null;
+		let u2netObjectUrl = null;
+		let processingId = 0;
+
+		env.allowLocalModels = false;
+		env.useBrowserCache = true;
+		ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.24.1/dist/';
+		ort.env.wasm.numThreads = crossOriginIsolated
+			? Math.max(1, Math.floor((navigator.hardwareConcurrency || 2) / 2))
+			: 1;
+
+		function setStatus(message) {
+			status.textContent = message;
+		}
+
+		function updateModelProgress(progress) {
+			if (progress.status !== 'progress') return;
+
+			const percentage = Number.isFinite(progress.progress)
+				? Math.round(progress.progress)
+				: null;
+			const filename = progress.file ? progress.file.split('/').pop() : 'model';
+			ben2Status.textContent = `Downloading ${filename}${percentage === null ? '' : `: ${percentage}%`}`;
+		}
+
+		async function createRemover() {
+			if (navigator.gpu) {
+				try {
+					setStatus('Loading BEN2 with WebGPU. The first download is about 219 MB.');
+					const remover = await pipeline('background-removal', BEN2_MODEL_ID, {
+						device: 'webgpu',
+						dtype: 'fp16',
+						progress_callback: updateModelProgress
+					});
+					activeBackend = 'WebGPU';
+					return remover;
+				} catch (error) {
+					console.error(`[BEN2] WebGPU initialization failed | reason=${error?.message || String(error)}`);
+					setStatus('WebGPU was unavailable. Loading BEN2 with CPU instead.');
+				}
+			}
+
+			const remover = await pipeline('background-removal', BEN2_MODEL_ID, {
+				device: 'wasm',
+				dtype: 'fp16',
+				progress_callback: updateModelProgress
+			});
+			activeBackend = 'CPU/WASM';
+			return remover;
+		}
+
+		function getRemover() {
+			if (!removerPromise) {
+				removerPromise = createRemover().catch((error) => {
+					removerPromise = null;
+					throw error;
+				});
+			}
+
+			return removerPromise;
+		}
+
+		function showOriginal(file) {
+			if (originalObjectUrl) URL.revokeObjectURL(originalObjectUrl);
+			originalObjectUrl = URL.createObjectURL(file);
+			originalImage.src = originalObjectUrl;
+			originalImage.hidden = false;
+			originalPlaceholder.hidden = true;
+		}
+
+		function showResult(image, placeholder, blob, model) {
+			if (model === 'ben2') {
+				if (ben2ObjectUrl) URL.revokeObjectURL(ben2ObjectUrl);
+				ben2ObjectUrl = URL.createObjectURL(blob);
+				image.src = ben2ObjectUrl;
+			} else {
+				if (u2netObjectUrl) URL.revokeObjectURL(u2netObjectUrl);
+				u2netObjectUrl = URL.createObjectURL(blob);
+				image.src = u2netObjectUrl;
+			}
+			image.hidden = false;
+			placeholder.hidden = true;
+		}
+
+		function getU2NetSession() {
+			if (!u2netSessionPromise) {
+				u2netStatus.textContent = 'Downloading U2NetP, about 4.6 MB...';
+				u2netSessionPromise = ort.InferenceSession.create(U2NET_MODEL_URL, {
+					executionProviders: ['wasm'],
+					graphOptimizationLevel: 'all'
+				}).catch((error) => {
+					u2netSessionPromise = null;
+					throw error;
+				});
+			}
+			return u2netSessionPromise;
+		}
+
+		function createU2NetTensor(image) {
+			const canvas = document.createElement('canvas');
+			canvas.width = U2NET_SIZE;
+			canvas.height = U2NET_SIZE;
+			const context = canvas.getContext('2d', { willReadFrequently: true });
+			context.drawImage(image, 0, 0, U2NET_SIZE, U2NET_SIZE);
+			const pixels = context.getImageData(0, 0, U2NET_SIZE, U2NET_SIZE).data;
+			const planeSize = U2NET_SIZE * U2NET_SIZE;
+			const input = new Float32Array(planeSize * 3);
+
+			for (let index = 0; index < planeSize; index++) {
+				const pixelOffset = index * 4;
+				input[index] = ((pixels[pixelOffset] / 255) - IMAGE_MEAN[0]) / IMAGE_STD[0];
+				input[planeSize + index] = ((pixels[pixelOffset + 1] / 255) - IMAGE_MEAN[1]) / IMAGE_STD[1];
+				input[(planeSize * 2) + index] = ((pixels[pixelOffset + 2] / 255) - IMAGE_MEAN[2]) / IMAGE_STD[2];
+			}
+
+			return new ort.Tensor('float32', input, [1, 3, U2NET_SIZE, U2NET_SIZE]);
+		}
+
+		function normalizeMask(mask) {
+			let minimum = Infinity;
+			let maximum = -Infinity;
+			for (const value of mask) {
+				if (value < minimum) minimum = value;
+				if (value > maximum) maximum = value;
+			}
+
+			const range = maximum - minimum || 1;
+			const normalized = new Uint8ClampedArray(mask.length);
+			for (let index = 0; index < mask.length; index++) {
+				normalized[index] = Math.max(0, Math.min(255, Math.round(((mask[index] - minimum) / range) * 255)));
+			}
+			return normalized;
+		}
+
+		async function runU2Net(file) {
+			const session = await getU2NetSession();
+			u2netStatus.textContent = 'Removing background with CPU/WASM...';
+			const image = await createImageBitmap(file);
+			const inputName = session.inputNames[0];
+			const outputs = await session.run({ [inputName]: createU2NetTensor(image) });
+			const mask = normalizeMask(outputs[session.outputNames[0]].data);
+
+			const maskCanvas = document.createElement('canvas');
+			maskCanvas.width = U2NET_SIZE;
+			maskCanvas.height = U2NET_SIZE;
+			const maskContext = maskCanvas.getContext('2d');
+			const maskImageData = maskContext.createImageData(U2NET_SIZE, U2NET_SIZE);
+			for (let index = 0; index < mask.length; index++) {
+				const offset = index * 4;
+				maskImageData.data[offset] = mask[index];
+				maskImageData.data[offset + 1] = mask[index];
+				maskImageData.data[offset + 2] = mask[index];
+				maskImageData.data[offset + 3] = 255;
+			}
+			maskContext.putImageData(maskImageData, 0, 0);
+
+			const resultCanvas = document.createElement('canvas');
+			resultCanvas.width = image.width;
+			resultCanvas.height = image.height;
+			const resultContext = resultCanvas.getContext('2d', { willReadFrequently: true });
+			resultContext.drawImage(image, 0, 0);
+			const resultImageData = resultContext.getImageData(0, 0, image.width, image.height);
+
+			const resizedMaskCanvas = document.createElement('canvas');
+			resizedMaskCanvas.width = image.width;
+			resizedMaskCanvas.height = image.height;
+			const resizedMaskContext = resizedMaskCanvas.getContext('2d', { willReadFrequently: true });
+			resizedMaskContext.imageSmoothingEnabled = true;
+			resizedMaskContext.imageSmoothingQuality = 'high';
+			resizedMaskContext.drawImage(maskCanvas, 0, 0, image.width, image.height);
+			const resizedMask = resizedMaskContext.getImageData(0, 0, image.width, image.height).data;
+
+			for (let index = 0; index < image.width * image.height; index++) {
+				resultImageData.data[(index * 4) + 3] = resizedMask[index * 4];
+			}
+			resultContext.putImageData(resultImageData, 0, 0);
+			image.close();
+
+			return new Promise((resolve, reject) => {
+				resultCanvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('U2NetP could not create the result')), 'image/png');
+			});
+		}
+
+		async function processImage(file) {
+			if (!file?.type?.startsWith('image/')) {
+				setStatus('Please paste or drop an image file.');
+				return;
+			}
+
+			const currentProcessingId = ++processingId;
+			showOriginal(file);
+			ben2Image.hidden = true;
+			u2netImage.hidden = true;
+			ben2Placeholder.hidden = false;
+			u2netPlaceholder.hidden = false;
+			ben2Placeholder.textContent = 'BEN2 will start after U2NetP';
+			u2netPlaceholder.textContent = 'Processing...';
+			ben2Status.textContent = 'Waiting for U2NetP';
+			u2netStatus.textContent = 'Preparing U2NetP...';
+			setStatus('Running U2NetP first...');
+
+			try {
+				const u2netBlob = await runU2Net(file);
+				if (currentProcessingId !== processingId) return;
+				showResult(u2netImage, u2netPlaceholder, u2netBlob, 'u2net');
+				u2netStatus.textContent = 'Done with CPU/WASM';
+			} catch (error) {
+				console.error(`[U2NetP] Background removal failed | reason=${error?.message || String(error)}`);
+				u2netPlaceholder.textContent = 'Background removal failed';
+				u2netStatus.textContent = error?.message || 'U2NetP failed';
+			}
+
+			if (currentProcessingId !== processingId) return;
+			setStatus('U2NetP finished. Loading BEN2 now...');
+			ben2Status.textContent = 'Preparing BEN2...';
+			ben2Placeholder.textContent = 'Processing...';
+
+			try {
+				const remover = await getRemover();
+				if (currentProcessingId !== processingId) return;
+				ben2Status.textContent = `Removing background with ${activeBackend}...`;
+				const output = await remover(file);
+				if (currentProcessingId !== processingId) return;
+				const result = Array.isArray(output) ? output[0] : output;
+				if (!result || typeof result.toBlob !== 'function') {
+					throw new Error('BEN2 did not return an image result');
+				}
+				showResult(ben2Image, ben2Placeholder, await result.toBlob(), 'ben2');
+				ben2Status.textContent = `Done with ${activeBackend}`;
+				setStatus('Both comparisons are ready');
+			} catch (error) {
+				console.error(`[BEN2] Background removal failed | reason=${error?.message || String(error)}`);
+				ben2Placeholder.textContent = 'Background removal failed';
+				ben2Status.textContent = error?.message || 'BEN2 failed';
+				setStatus('U2NetP finished, but BEN2 failed');
+			}
+		}
+
+		imageInput.addEventListener('change', () => {
+			processImage(imageInput.files?.[0]);
+			imageInput.value = '';
+		});
+
+		for (const eventName of ['dragenter', 'dragover']) {
+			dropZone.addEventListener(eventName, (event) => {
+				event.preventDefault();
+				dropZone.classList.add('dragging');
+			});
+		}
+
+		for (const eventName of ['dragleave', 'drop']) {
+			dropZone.addEventListener(eventName, (event) => {
+				event.preventDefault();
+				dropZone.classList.remove('dragging');
+			});
+		}
+
+		dropZone.addEventListener('drop', (event) => {
+			processImage(event.dataTransfer?.files?.[0]);
+		});
+
+		document.addEventListener('paste', (event) => {
+			const imageItem = Array.from(event.clipboardData?.items || [])
+				.find((item) => item.type.startsWith('image/'));
+
+			if (!imageItem) {
+				setStatus('The clipboard does not contain an image.');
+				return;
+			}
+
+			processImage(imageItem.getAsFile());
+		});
+	</script>
+</body>
+</html>

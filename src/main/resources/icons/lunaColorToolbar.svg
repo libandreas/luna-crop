@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <defs>
+    <linearGradient id="lunaToolbarGradient" x1="8" y1="0" x2="8" y2="16" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2F6FEB"/>
+      <stop offset="1" stop-color="#0B1F4D"/>
+    </linearGradient>
+  </defs>
+  <circle cx="8" cy="8" r="8" fill="url(#lunaToolbarGradient)"/>
+  <path fill="#fff" transform="translate(2 2) scale(.5)" d="M6 3h2v3h9a2 2 0 0 1 2 2v9h3v2h-3v3h-2v-3H8a3 3 0 0 1-3-3V8H2V6h4V3Zm1 5v8a1 1 0 0 0 1 1h9V8H7Z"/>
+</svg>

@@ -1,0 +1,40 @@
+{
+	"manifest_version": 3,
+	"key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0VuLhJFza6DHDw66AmiZbFKSRpXlLiNlsZK0eJVp+xKQpLBIDiKHui6VoJjoLODUSP4BPa64DBCdS8/KVQjq7b6+gr3wG33KHEfYmKpXu7pyevtMIZ68E8p5wFaCH8yKrguBxps1NHOHkTPRp4H0p1scRYwQ+VN4954vNGfytduWMf3q4qA1SYEHxrg1qW8rQ4fp5qcHSOIUplQZn+Y8thvygC+ua+cSLhGLs302y/KbRPTN69F6U6ze95Q3So7Z3cJLdanHNLYuraoktoF2t/UAAIYAh/Y6UkodAdLwf3ySBQHYSh/kYBwzvbwVEXNQsuq1/OhEW7FMnOEVcc9RFwIDAQAB",
+	"name": "Local AI Image Editor & Background Remover / Luna Crop",
+	"version": "26.12.4",
+	"description": "Quickly crop, resize and convert photos and images before uploading. Remove backgrounds offline and drag images from the sidebar.",
+	"short_name": "Luna Image Editor",
+	"homepage_url": "https://libandreas.github.io/luna-crop/",
+	"permissions": [
+		"sidePanel",
+		"storage",
+		"clipboardWrite",
+		"unlimitedStorage"
+	],
+	"content_security_policy": {
+		"extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';"
+	},
+	"cross_origin_opener_policy": {
+		"value": "same-origin"
+	},
+	"background": {
+		"service_worker": "service-worker-2.js"
+	},
+	"action": {
+		"default_title": "Open Luna Crop",
+		"default_icon": {
+			"16": "favicon-chrome-2.png",
+			"48": "favicon-chrome-2.png",
+			"128": "favicon-chrome-2.png"
+		}
+	},
+	"icons": {
+		"16": "favicon-chrome-2.png",
+		"48": "favicon-chrome-2.png",
+		"128": "favicon-chrome-2.png"
+	},
+	"side_panel": {
+		"default_path": "www/index.html"
+	}
+}
