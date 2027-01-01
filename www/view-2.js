@@ -1,5 +1,48 @@
 let uiZoomFactor = 1;
 
+document.addEventListener('DOMContentLoaded', () => {
+	const installAppButton = document.getElementById('install-app');
+	if (!installAppButton) return;
+	let pendingInstallPrompt = null;
+	const label = installAppButton.querySelector('.install-app-label');
+	if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) label.textContent = 'Installed';
+
+	window.addEventListener('beforeinstallprompt', event => {
+		event.preventDefault();
+		pendingInstallPrompt = event;
+		label.textContent = 'Install App';
+		installAppButton.disabled = false;
+	});
+
+	installAppButton.addEventListener('click', async () => {
+		if (!pendingInstallPrompt) return;
+		const installPrompt = pendingInstallPrompt;
+		pendingInstallPrompt = null;
+		installAppButton.disabled = true;
+		label.textContent = 'Please wait...';
+		try {
+			await installPrompt.prompt();
+			await installPrompt.userChoice;
+		} catch (error) {
+			console.warn(`Unable to open the installation prompt: ${error.message}`);
+		} finally {
+			if (label.textContent === 'Please wait...') label.textContent = 'Install App';
+		}
+	});
+
+	window.addEventListener('appinstalled', () => {
+		pendingInstallPrompt = null;
+		installAppButton.disabled = true;
+		label.textContent = 'Installed';
+		const menu = document.getElementById('nav');
+		if (menu && menu.classList.contains('open')) {
+			setTimeout(() => {
+				if (menu.classList.contains('open')) document.getElementById('menux')?.click();
+			}, 1000);
+		}
+	});
+});
+
 
 
 (() => {
@@ -151,6 +194,7 @@ function showLastOpenedScreen(screenId) {
 function applyRuntimeVisibility() {
 	const isVsCode = typeof window.acquireVsCodeApi === 'function';
 	const isChromeExtension = !!(window.chrome && chrome.runtime && chrome.runtime.id);
+	const isDesktop = typeof window.desktopNextImage === 'function';
 	const protocol = String(window.location.protocol || '').toLowerCase();
 	const isBrowser = !isVsCode && ['http:', 'https:', 'file:'].includes(protocol);
 
@@ -159,6 +203,9 @@ function applyRuntimeVisibility() {
 	});
 	document.querySelectorAll('.not-in-chrome-extension').forEach((element) => {
 		element.style.display = isChromeExtension ? 'none' : '';
+	});
+	document.querySelectorAll('.not-in-desktop').forEach((element) => {
+		element.style.display = isDesktop ? 'none' : '';
 	});
 	document.querySelectorAll('.not-in-browser').forEach((element) => {
 		element.style.display = isBrowser ? 'none' : '';

@@ -303,6 +303,43 @@ body:has(#nav.open) #mobile-block {
 	font-size: 15px;
 }
 
+#nav > .install-app-banner {
+	padding: 0;
+	background: #235846;
+	box-shadow: none;
+}
+
+#nav > .install-app-banner[hidden] {
+	display: none;
+}
+
+#nav #install-app {
+	display: block;
+	width: 100%;
+	margin: 0;
+	padding: 13px 20px;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+	box-shadow: none;
+	text-shadow: none;
+}
+
+#nav #install-app:disabled {
+	cursor: default;
+}
+
+#install-app .install-app-description {
+	display: block;
+	margin-top: 2px;
+	font-size: 0.9em;
+	font-weight: normal;
+}
+
 #nav li > a,
 #nav li > span {
 	display: block;

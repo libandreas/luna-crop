@@ -130,6 +130,14 @@
 	<!-- Canvas box -->
 	<div id="mobile-block" aria-hidden="true"></div>
 	<ul id="nav" aria-label="Main Menu">
+		<!-- Not in Chrome Build Start -->
+		<li class="install-app-banner not-in-vscode not-in-chrome-extension not-in-desktop">
+			<button type="button" id="install-app" disabled>
+				<span aria-hidden="true">⬇️</span> <span class="install-app-label" aria-live="polite">Install App</span>
+				<span class="install-app-description">Install on this device</span>
+			</button>
+		</li>
+		<!-- Not in Chrome Build End -->
 		<li class="filter-menu-item"><button id="open-menu-button" type="button" title="Open image">🎨 Open</button></li>
 		<li class="filter-menu-item"><button id="crop-menu-button" type="button" data-canvas-action="crop-btn" title="Crop">✏️ Crop</button></li>
 		<li class="filter-menu-item"><button id="text-menu-button" type="button" data-canvas-action="text-btn" title="Add Text">🔤 Add Text</button></li>
