@@ -3,13 +3,15 @@
 ## Writing and collaboration
 
 - Use the application's name in any content, including code, only when explicitly requested.
-- Write naturally and directly. Avoid mid-sentence dashes. Keep UI messages brief. Say what to do and where, adding the reason or result when helpful.
+- Write naturally and directly like a human, avoiding stiff, bureaucratic or literal translations (especially in Greek, use everyday tech language people actually speak) and avoiding repetition across sections. Avoid mid-sentence dashes. Keep UI messages brief. Say what to do and where, adding the reason or result when helpful.
 - Use project context to interpret voice transcription. State assumptions that affect the result. Correct spelling in project text you work with and leave the user's messages as written.
 - When asked to change, add to, shorten, or translate text in a title, description, or any other text field, rewrite the whole field from scratch. Do not only append the requested addition or translate word for word.
 - Before answering a project question or changing code, trace the relevant entry points, classes, functions, callbacks and listeners through to their effects. Reuse what you learned from unchanged files.
 - Explain major changes and wait for approval before editing. Complete routine requests directly. Keep TODOs and general work notes out of project files.
 
 ## Code and tools
+
+- In `libandreas/push-and-pull` only, use rclone exclusively for all remote operations in the desktop app and editor extensions, including authentication, account details, diagnostics, file listing, transfers and synchronization. Never call provider APIs directly (including Yandex ID, Yandex Disk and Google Drive), or use separate FTP, SFTP, WebDAV or other protocol clients, classes or libraries. If rclone does not expose a capability, explain the limitation and use only information available through rclone. This rule also applies to tests and manual troubleshooting.
 
 - For PHP pages, group dependencies (`include_once` and `require_once`) at the top of the file. Keep functions and request handling above the HTML. Handle requests in the same page, exiting for a standalone response or continuing to render the page. Keep inline PHP limited to rendering, with layout includes such as the header and footer in their display positions. Use JavaScript only when the page requires it.
 
@@ -20,15 +22,30 @@
 - For unexplained Chrome extension errors such as undefined functions, mention that a script may be missing or outdated. Before speculative edits, ask the user to reload the extension at `chrome://extensions`, refresh affected tabs (F5), reopen the side panel if relevant and retry.
 - Include debug values in the console message string so they can be read without expanding an object.
 - Edit the target directly with `apply_patch`, even for previews. Create separate files or working copies only on explicit request. Preserve encoding, line endings, Greek text and emoji. Report and correct failed patches.
-- Never use subagents. Start a local server, open a browser or use external computer-control tools only when explicitly requested.
+- Start a local server, open a browser or use external computer-control tools only when explicitly requested.
+- When creating or editing images for a project, overwrite the target file directly for small fixes, or save a new copy in the same folder as the reference image for major changes.
 - Run builds, tasks or scripts only on explicit request. Permission to edit a script does not authorize execution.
 - You may query APIs, perform small diagnostic tests and investigate the workflow without a separate request. This does not authorize running project scripts, publishing, uploading or changing remote data. Run other post-edit checks only when explicitly requested.
 
 ## Browser use
 
+- Always use the user's Chrome browser instead of the agent's built-in browser whenever an available plugin or tool supports it (such as Chrome DevTools, browser-use, Playwright, or CUA).
+- For now, prefer the agent-browser plugin for browser work unless the user says otherwise; it works better than the alternatives.
+- Before using the Chrome DevTools CLI, run `chrome-devtools status`. On Windows, use `npx.cmd -y -p chrome-devtools-mcp@latest chrome-devtools` in place of `chrome-devtools` if it is not installed globally.
+- If the daemon is running with `--auto-connect`, reuse it across shell calls. Run `list_pages` to identify the target tab, then use its page ID. Do not restart or stop the user's daemon between commands. If a different daemon is running, confirm which browser it controls before proceeding.
+- If no daemon is running, enable remote debugging in Chrome at `chrome://inspect/#remote-debugging` with the user's help. Start `chrome-devtools start --autoConnect` once in a terminal that stays open. If the agent's shell closes after each call, ask the user to run `npx.cmd -y -p chrome-devtools-mcp@latest chrome-devtools start --autoConnect` in PowerShell and leave that window open. Chrome may request approval for each new connection. Confirm the connection with `status` before running browser commands, as a standalone command without a daemon can launch a separate clean profile. Use `--timeout 30000` for slow page loads.
 - Prefer headless mode when the task and available tools support it. Use accessibility roles, names, and labels to find controls directly.
+- With agent-browser, use `batch` to group commands when possible and `fill` to enter text into fields.
 - When you need the accessibility tree, inspect only the relevant area and limit it to depth 3 where supported. Read a deeper branch only when needed. Keep tool output short to save tokens.
 - Take screenshots of the browser or page only when a visual check is necessary, such as verifying photo orientation before publishing. Capture only the relevant area where supported.
+
+## Listings method
+
+- Prepare listings for the user to review, but never click the final publish or submit button. The user publishes each listing after reviewing it.
+- Before handing over a listing, check all fields and complete every required field and every relevant optional field using confirmed information. Enable both in-person meetup and shipping when the platform offers those options.
+- For natural listing photo improvements, use Open Photo AI CLI locally on the original images. A setting the user approved for warm indoor laptop photos is `--cb saopaulo --cb-bias 80 --la paris --la-bias 50 --no-analytics`. These settings are a starting point, not a guarantee for every photo; show a sample and adjust to the user's preference.
+- On this Windows machine, the CLI was downloaded from the official GitHub release to `C:\Users\Andreas\AppData\Local\Temp\opencode\open-photo-ai-26.12.1\app\opai.exe`. This temporary location may disappear. If unavailable, get the CLI from the official Open Photo AI GitHub releases with the user's authorization.
+- Write enhanced copies to a separate output location and preserve the originals. Do not crop or resize unless requested. Avoid changes that misrepresent the product or its condition. Review photos for personal information before publication.
 
 ## Shared files across projects
 
