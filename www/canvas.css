@@ -1799,18 +1799,18 @@ only screen and (min-width: 900px) {
 	display: none;
 }
 
-#save-file-btn {
-	background: #ffdbad;
-	color: #382510;
-}
-
 .btn-canvas:disabled {
 	opacity: 0.45;
 	filter: grayscale(100%);
 	cursor: not-allowed;
 }
 
-#save-btn,
+#save-file-btn.missing-path {
+	background: #777;
+	opacity: 0.55;
+}
+
+#save-file-btn,
 #move-objects-btn,
 #eraser-apply {
 	background: rgb(68 68 78 / 70%);
