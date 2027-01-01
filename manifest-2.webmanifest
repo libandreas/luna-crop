@@ -13,15 +13,15 @@
 	"homepage_url": "https://libandreas.github.io/luna-crop/",
 	"privacy_policy_url": "https://libandreas.github.io/luna-crop/web/privacy-policy.html",
 	"description": "Crop, resize and convert images in your browser, individually or in batches.",
-	"start_url": "www/index.html",
-	"scope": "www/index.html",
+	"start_url": "www/index-mobile-2.html",
+	"scope": "www/",
 	"display": "standalone",
 	"launch_handler": {
 		"client_mode": "focus-existing"
 	},
 	"file_handlers": [
 		{
-			"action": "www/index.html?open-image=1",
+			"action": "www/index-mobile-2.html?open-image=1",
 			"accept": {
 				"image/jpeg": [
 					".jpg",

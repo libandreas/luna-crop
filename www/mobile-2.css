@@ -1,0 +1,53 @@
+html {
+	-webkit-text-size-adjust: 100%;
+}
+
+body,
+#nav li,
+#nav li :is(a, button),
+#topmenu > li,
+#settingsdiv,
+#settingsdiv :is(label, p, small, .field-hint, button, input, select, textarea),
+.model-selector label,
+.prompt-section :is(label, textarea),
+.select-display,
+.select-display option,
+.history-btn,
+.tool-btn,
+.btn-canvas-icon,
+#text-controls,
+#text-controls :is(label, #live-size-display, button),
+:is(#rotate-overlay, #resize-overlay, #color-to-alpha-overlay, #brush-overlay) :is(label, input, select, button, h3) {
+	font-size: 17px;
+}
+
+#nav li,
+#settingsdiv :is(p, li),
+.prompt-section label {
+	line-height: 27px;
+	overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+	#settingsdiv p {
+		font-size: 15pt;
+	}
+
+	#settingsdiv :is(input, select, textarea, button),
+	.prompt-section textarea,
+	.select-display {
+		box-sizing: border-box;
+		max-width: 100%;
+	}
+
+	#text-controls,
+	#rotate-overlay,
+	#resize-overlay,
+	#color-to-alpha-overlay,
+	#brush-overlay {
+		box-sizing: border-box;
+		max-width: calc(100% - 12px);
+		max-height: 85dvh;
+		overflow-y: auto;
+	}
+}
