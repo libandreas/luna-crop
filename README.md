@@ -1,4 +1,4 @@
-# Private Offline AI Image Editor & Background Remover
+# Private Offline AI Image Editor / Luna Crop
 
 Crop, resize, convert, and remove backgrounds offline with local AI. Zero uploads, completely private on your device.
 
