@@ -2463,11 +2463,17 @@ document.addEventListener('DOMContentLoaded', async function () {
 	}
 
 	// Tool button events
-	if (typeof window.acquireVsCodeApi === 'function') {
-		document.getElementById('batch-button').addEventListener('click', event => {
-			event.preventDefault();
-			trigger_notice(`Bulk Edit is available in the desktop app. <a href="${APP_MICROSOFT_STORE_URL}" target="_blank" rel="noopener">Get LunaCrop from the Microsoft Store</a>.`);
-		});
+	if (typeof window.acquireVsCodeApi === 'function' || window.isJetBrainsWebview) {
+		const batchButton = document.getElementById('batch-button');
+		if (batchButton) {
+			batchButton.removeAttribute('href');
+			batchButton.removeAttribute('target');
+			batchButton.addEventListener('click', event => {
+				event.preventDefault();
+				event.stopPropagation();
+				trigger_notice(`Bulk Edit is available in the desktop app. <a href="${APP_MICROSOFT_STORE_URL}" target="_blank" rel="noopener">Get LunaCrop from the Microsoft Store</a>.`);
+			});
+		}
 	}
 	document.querySelectorAll('#nav [data-canvas-action]').forEach(button => {
 		button.addEventListener('click', () => {
