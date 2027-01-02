@@ -87,8 +87,8 @@ Luna Crop includes a local MCP server so AI coding assistants and MCP clients ca
 
 ### Connect to Your MCP Client
 
-1. Install the **Luna Crop** desktop app.
-2. Open **Settings → AI assistants** in Luna Crop. Detected assistants (Codex, OpenCode, Claude Code, Antigravity, Cursor, VS Code) are configured automatically, and you can disconnect any of them at any time.
+1. Install and launch the **Luna Crop** desktop app.
+2. Detected assistants (ChatGPT, OpenCode, Claude Code, Antigravity, Grok Build, VS Code) are configured automatically. You can view or disconnect any of them at any time in **Settings → AI assistants**.
 
 For manual stdio setup in any MCP client, register the Luna Crop executable with the `--mcp` argument:
 
@@ -96,7 +96,7 @@ For manual stdio setup in any MCP client, register the Luna Crop executable with
 # Claude Code
 claude mcp add --transport stdio luna-crop -- /path/to/luna-crop --mcp
 
-# Codex
+# ChatGPT (Codex)
 codex mcp add luna-crop -- /path/to/luna-crop --mcp
 ```
 
