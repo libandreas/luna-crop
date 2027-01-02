@@ -699,33 +699,8 @@ document.addEventListener('DOMContentLoaded', async function () {
 		if (!currentImage) return;
 
 		try {
-			// Get user's selected format and settings
-			const savedFormat = getSelectedCanvasFormat();
-			const savedSettings = localStorage.getItem('ufo-canvas-format-settings');
-			let settings = {
-				jpeg: { quality: 85 },
-				webp: { quality: 80, lossless: true }
-			};
-			if (savedSettings) {
-				try {
-					settings = JSON.parse(savedSettings);
-				} catch (e) { }
-			}
-
-			// Helper function to get canvas data URL based on user's format preference
-			const getCanvasDataURL = (quality) => {
-				switch (savedFormat) {
-					case 'png':
-						return imageCanvas.toDataURL('image/png');
-					case 'jpeg':
-						const jpegQuality = quality || (settings.jpeg?.quality || 85) / 100;
-						return imageCanvas.toDataURL('image/jpeg', jpegQuality);
-					case 'webp':
-					default:
-						const webpQuality = quality || (settings.webp?.quality || 80) / 100;
-						return imageCanvas.toDataURL('image/webp', webpQuality);
-				}
-			};
+			// Always store session state as WebP to preserve transparency and keep size small
+			const getCanvasDataURL = (quality = 0.8) => imageCanvas.toDataURL('image/webp', quality);
 
 			// Limit history to last 5 states to avoid quota issues
 			const maxStoredHistory = 10;
@@ -791,25 +766,13 @@ document.addEventListener('DOMContentLoaded', async function () {
 
 	// Helper function to convert ImageData to DataURL with compression
 	function imageDataToDataURL(imageData, width, height, quality = 0.8) {
-		// Get user's selected format
-		const savedFormat = getSelectedCanvasFormat();
-
 		const tempCanvas = document.createElement('canvas');
 		const tempCtx = tempCanvas.getContext('2d');
 		tempCanvas.width = width;
 		tempCanvas.height = height;
 		tempCtx.putImageData(imageData, 0, 0);
 
-		// Return in user's selected format
-		switch (savedFormat) {
-			case 'png':
-				return tempCanvas.toDataURL('image/png');
-			case 'jpeg':
-				return tempCanvas.toDataURL('image/jpeg', quality);
-			case 'webp':
-			default:
-				return tempCanvas.toDataURL('image/webp', quality);
-		}
+		return tempCanvas.toDataURL('image/webp', quality);
 	}
 
 	// Only a startup with no incoming image may restore the previous canvas.
