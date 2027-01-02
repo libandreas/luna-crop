@@ -15,6 +15,25 @@ rclone.conf
 /.build-version.json
 /.snap-status-*.json
 
+# Desktop sources and MCP files stay local
+/desktop/
+/snap/
+/third_party/
+/assets.go
+/go.mod
+/go.sum
+/agents.go
+/bridge.go
+/launcher.go
+/server.go
+/tools.go
+/mcp-bridge-client.js
+/mcp.json
+/mcp_config.json
+/.mcp.json
+/plugin.json
+/SKILL.md
+
 # Dependencies and build outputs
 /node_modules/
 /dist/
