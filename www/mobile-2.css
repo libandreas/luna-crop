@@ -28,6 +28,28 @@ body,
 	overflow-wrap: anywhere;
 }
 
+.tool-btn.model-action-btn {
+	font-size: 16px;
+}
+
+.format-selection .format-name,
+.btn-canvas .btn-canvas-label {
+	font-size: 15px;
+}
+
+#settingsdiv.bulk-page #batch-content :is(label, input, select, button, p, output) {
+	font-size: 16px;
+}
+
+#batch-actions #batch-actions-title {
+	font-size: 18px;
+}
+
+#batch-resize-options .batch-dimension-labels,
+#batch-actions .radio-group {
+	flex-wrap: wrap;
+}
+
 @media (max-width: 600px) {
 	#settingsdiv p {
 		font-size: 15pt;
