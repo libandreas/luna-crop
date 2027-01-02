@@ -37,12 +37,16 @@ body,
 	font-size: 15px;
 }
 
-#settingsdiv.bulk-page #batch-content :is(label, input, select, button, p, output) {
-	font-size: 16px;
+#settingsdiv.bulk-page #batch-content :is(label, input, select, button, p, output, em) {
+	font-size: 18px;
+}
+
+#settingsdiv.bulk-page #batch-preview-status {
+	font-size: 18px !important;
 }
 
 #batch-actions #batch-actions-title {
-	font-size: 18px;
+	font-size: 20px;
 }
 
 #batch-resize-options .batch-dimension-labels,
