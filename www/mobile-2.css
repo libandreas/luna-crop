@@ -29,7 +29,10 @@ body,
 }
 
 .tool-btn.model-action-btn,
-.placeholder-content p,
+.placeholder-content p {
+	font-size: 16px;
+}
+
 .format-selection .format-name,
 .btn-canvas .btn-canvas-label {
 	font-size: 15px;
