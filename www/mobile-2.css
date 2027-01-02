@@ -28,10 +28,8 @@ body,
 	overflow-wrap: anywhere;
 }
 
-.tool-btn.model-action-btn {
-	font-size: 16px;
-}
-
+.tool-btn.model-action-btn,
+.placeholder-content p,
 .format-selection .format-name,
 .btn-canvas .btn-canvas-label {
 	font-size: 15px;
@@ -55,6 +53,13 @@ body,
 }
 
 @media (max-width: 600px) {
+	.model-action-row .model-action-btn {
+		white-space: normal;
+		line-height: 1.15;
+		height: auto;
+		min-height: 38px;
+	}
+
 	#settingsdiv p {
 		font-size: 15pt;
 	}
