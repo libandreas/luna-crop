@@ -1123,30 +1123,40 @@ class ComputerFileSystemServer {
   this.pickerActive = false;
   this.endpoint = 'http://127.0.0.1:3211';
   this.tokenPath = path.join(require('os').homedir(), '.ceres-hosts', 'luna-image', 'token');
-  this.reused = false;
   this.server = http.createServer((request, response) => { void this.handle(request, response); });
  }
+ shutdownExisting() {
+  return new Promise(resolve => {
+   const request = http.request(this.endpoint + '/shutdown', { method: 'POST', agent: false }, response => {
+    response.resume();
+    response.on('end', resolve);
+   });
+   request.setTimeout(1000, () => request.destroy());
+   request.on('error', () => resolve());
+   request.end();
+  });
+ }
  async start() {
-  try { await new Promise((resolve, reject) => {
-   this.server.once('error', reject);
-   this.server.listen(3211, '127.0.0.1', resolve);
-  }); } catch (error) {
-   if (error.code !== 'EADDRINUSE') throw error;
-   // The owner may still be writing its token after binding the port.
-   let lastError;
-   for (let attempt = 0; attempt < 20; attempt++) {
-    try {
-     this.token = await fs.promises.readFile(this.tokenPath, 'utf8');
-     const status = await this.control({ operation: 'identify' });
-     if (status.application !== 'luna-image' || status.protocol !== 1) throw new Error('Incompatible server on port 3211');
-     this.reused = true;
-     this.output.appendLine(`[Computer FS] reusing | endpoint=${this.endpoint}`);
-     return;
-    } catch (failure) { lastError = failure; }
+  let lastError;
+  for (let attempt = 0; attempt < 25; attempt++) {
+   try {
+    await new Promise((resolve, reject) => {
+     const listening = () => { this.server.off('error', failed); resolve(); };
+     const failed = error => { this.server.off('listening', listening); reject(error); };
+     this.server.once('error', failed);
+     this.server.once('listening', listening);
+     this.server.listen(3211, '127.0.0.1');
+    });
+    lastError = null;
+    break;
+   } catch (error) {
+    if (error.code !== 'EADDRINUSE') throw error;
+    lastError = error;
+    if (attempt === 0) await this.shutdownExisting();
     await new Promise(resolve => setTimeout(resolve, 100));
    }
-   throw lastError;
   }
+  if (lastError) throw new Error('Port 3211 is in use and could not be released.');
   try {
    this.token = require('crypto').randomBytes(32).toString('hex');
    await fs.promises.mkdir(path.dirname(this.tokenPath), { recursive: true, mode: 0o700 });
@@ -1155,30 +1165,8 @@ class ComputerFileSystemServer {
   this.endpoint = `http://127.0.0.1:${this.server.address().port}`;
   this.output.appendLine(`[Computer FS] listening | endpoint=${this.endpoint}`);
  }
- control(data) {
-  return new Promise((resolve, reject) => {
-   const request = http.request(this.endpoint + '/ceres-control', {
-    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Ceres-Server-Token': this.token },
-   }, response => {
-    let body = '';
-    response.setEncoding('utf8');
-    response.on('data', chunk => { body += chunk; if (body.length > 65536) response.destroy(new Error('Oversized server response')); });
-    response.on('error', reject);
-    response.on('end', () => {
-     try {
-      if (response.statusCode !== 200) throw new Error(body || `HTTP ${response.statusCode}`);
-      resolve(JSON.parse(body));
-     } catch (error) { reject(error); }
-    });
-   });
-   request.setTimeout(1500, () => request.destroy(new Error('Luna server timed out')));
-   request.on('error', reject);
-   request.end(JSON.stringify(data));
-  });
- }
  async grantProject(origin, projectPath) {
-  if (this.reused) await this.control({ operation: 'grantProject', origin, path: projectPath });
-  else this.grants.set(origin, [{ path: projectPath, kind: 'directory' }]);
+  this.grants.set(origin, [{ path: projectPath, kind: 'directory' }]);
  }
  dispose() {
   if (this.server.listening) { this.server.closeAllConnections(); this.server.close(); }
@@ -1244,25 +1232,13 @@ class ComputerFileSystemServer {
   } finally { this.pickerActive = false; }
  }
  async handle(request, response) {
-  if (request.url === '/ceres-control') {
-   const provided = request.headers['x-ceres-server-token'];
-   if (request.method !== 'POST' || request.headers.origin || request.headers.host !== '127.0.0.1:3211' ||
-       !this.token || typeof provided !== 'string' || !/^[a-f0-9]{64}$/.test(provided) || provided.length !== this.token.length ||
-       !require('crypto').timingSafeEqual(Buffer.from(provided), Buffer.from(this.token))) {
+  if (request.url === '/shutdown') {
+   if (request.method !== 'POST' || request.headers.origin || request.headers.host !== '127.0.0.1:3211') {
     response.writeHead(403); response.end(); return;
    }
-   try {
-    let body = '';
-    for await (const chunk of request) { body += chunk; if (Buffer.byteLength(body) > 65536) throw new Error('Request too large'); }
-    const data = JSON.parse(body);
-    if (data.operation === 'grantProject') {
-     if (typeof data.origin !== 'string' || !/^vscode-webview:\/\/[a-z0-9-]+$/.test(data.origin)) throw new Error('Invalid origin');
-     const projectPath = await this.canonical(data.path);
-     this.grants.set(data.origin, [{ path: projectPath, kind: 'directory' }]);
-    } else if (data.operation !== 'identify') throw new Error('Unknown operation');
-    response.writeHead(200, { 'Content-Type': 'application/json' });
-    response.end(JSON.stringify({ application: 'luna-image', protocol: 1 }));
-   } catch (error) { response.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' }); response.end(error.message); }
+   response.setHeader('Connection', 'close');
+   response.writeHead(204);
+   response.end(() => { this.dispose(); });
    return;
   }
   const origin = request.headers.origin;

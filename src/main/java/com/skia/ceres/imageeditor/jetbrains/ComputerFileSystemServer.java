@@ -45,7 +45,7 @@ final class ComputerFileSystemServer {
         synchronized (ComputerFileSystemServer.class) {
             reused = sharedServer != null;
             if (sharedServer == null) {
-                sharedServer = HttpServer.create(new InetSocketAddress("127.0.0.1", 3211), 0);
+                sharedServer = bindPort(3211);
                 try {
                     Path folder = Path.of(System.getProperty("user.home"), ".ceres-hosts", "luna-image");
                     Files.createDirectories(folder);
@@ -78,8 +78,8 @@ final class ComputerFileSystemServer {
     }
 
     private static void route(HttpExchange exchange) throws IOException {
-        if (exchange.getRequestURI().getPath().equals("/ceres-control")) {
-            handleControl(exchange);
+        if (exchange.getRequestURI().getPath().equals("/shutdown")) {
+            handleShutdown(exchange);
             return;
         }
         String session = exchange.getRequestHeaders().getFirst("X-Ceres-Window");
@@ -107,41 +107,53 @@ final class ComputerFileSystemServer {
         host.handle(exchange);
     }
 
-    private static void handleControl(HttpExchange exchange) throws IOException {
+    private static HttpServer bindPort(int port) throws IOException {
+        IOException lastError = null;
+        for (int attempt = 0; attempt < 25; attempt++) {
+            try {
+                return HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
+            } catch (java.net.BindException error) {
+                lastError = error;
+                if (attempt == 0) shutdownExisting(port);
+                try { Thread.sleep(100); } catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); throw error; }
+            }
+        }
+        throw lastError;
+    }
+
+    private static void shutdownExisting(int port) {
         try {
-            String provided = exchange.getRequestHeaders().getFirst("X-Ceres-Server-Token");
+            java.net.HttpURLConnection connection = (java.net.HttpURLConnection) URI.create("http://127.0.0.1:" + port + "/shutdown").toURL().openConnection();
+            connection.setRequestMethod("POST");
+            connection.setConnectTimeout(1000);
+            connection.setReadTimeout(1000);
+            connection.getResponseCode();
+            connection.disconnect();
+        } catch (Exception ignored) { }
+    }
+
+    private static void handleShutdown(HttpExchange exchange) throws IOException {
+        try {
             if (!exchange.getRequestMethod().equals("POST")
                 || exchange.getRequestHeaders().getFirst("Origin") != null
-                || !"127.0.0.1:3211".equals(exchange.getRequestHeaders().getFirst("Host"))
-                || provided == null || serverToken == null
-                || !java.security.MessageDigest.isEqual(provided.getBytes(StandardCharsets.UTF_8), serverToken.getBytes(StandardCharsets.UTF_8))) {
+                || !"127.0.0.1:3211".equals(exchange.getRequestHeaders().getFirst("Host"))) {
                 exchange.sendResponseHeaders(403, -1);
                 return;
             }
-            byte[] bytes = exchange.getRequestBody().readNBytes(65537);
-            if (bytes.length > 65536) throw new IOException("Request too large");
-            JsonObject data = GSON.fromJson(new String(bytes, StandardCharsets.UTF_8), JsonObject.class);
-            String operation = data.get("operation").getAsString();
-            if (operation.equals("grantProject")) {
-                String origin = data.get("origin").getAsString();
-                if (!origin.matches("vscode-webview://[a-z0-9-]+")) throw new IOException("Invalid origin");
-                ComputerFileSystemServer host = EXTERNAL_HOSTS.computeIfAbsent(origin,
-                    key -> HOSTS.values().stream().findFirst().orElse(null));
-                if (host == null) throw new IOException("The server is closing");
-                FileSystemBridge bridge = host.clients.computeIfAbsent(origin, key -> new FileSystemBridge(host.project, key));
-                bridge.grantIdeProject(Path.of(data.get("path").getAsString()));
-            } else if (!operation.equals("identify")) {
-                throw new IOException("Unknown operation");
-            }
-            JsonObject result = new JsonObject();
-            result.addProperty("application", "luna-image");
-            result.addProperty("protocol", 1);
-            send(exchange, 200, "application/json", GSON.toJson(result).getBytes(StandardCharsets.UTF_8));
-        } catch (Exception error) {
-            send(exchange, 400, "text/plain; charset=utf-8",
-                String.valueOf(error.getMessage()).getBytes(StandardCharsets.UTF_8));
+            exchange.getResponseHeaders().set("Connection", "close");
+            exchange.sendResponseHeaders(204, -1);
         } finally {
             exchange.close();
+        }
+        synchronized (ComputerFileSystemServer.class) {
+            if (sharedServer != null) {
+                sharedServer.stop(0);
+                sharedServer = null;
+            }
+            if (sharedExecutor != null) {
+                sharedExecutor.shutdownNow();
+                sharedExecutor = null;
+            }
         }
     }
 
