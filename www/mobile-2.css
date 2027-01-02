@@ -2,23 +2,30 @@ html {
 	-webkit-text-size-adjust: 100%;
 }
 
-body,
 #nav li,
 #nav li :is(a, button),
 #topmenu > li,
 #settingsdiv,
-#settingsdiv :is(label, p, small, .field-hint, button, input, select, textarea),
+#settingsdiv :is(h4, h5, label, p, small, .field-hint, button, input, select, option, textarea, output),
+#settingsdiv select.api-input,
+#settingsdiv select.btn.primary-btn,
+#settingsdiv #custom-api-message,
+#settingsdiv #custom-login-message,
+.btn-canvas-icon {
+	font-size: 17px;
+}
+
+body,
 .model-selector label,
 .prompt-section :is(label, textarea),
 .select-display,
 .select-display option,
 .history-btn,
 .tool-btn,
-.btn-canvas-icon,
 #text-controls,
 #text-controls :is(label, #live-size-display, button),
 :is(#rotate-overlay, #resize-overlay, #color-to-alpha-overlay, #brush-overlay) :is(label, input, select, button, h3) {
-	font-size: 17px;
+	font-size: 16px;
 }
 
 #nav li,
@@ -30,24 +37,24 @@ body,
 
 .tool-btn.model-action-btn,
 .placeholder-content p {
-	font-size: 16px;
+	font-size: 15px;
 }
 
 .format-selection .format-name,
 .btn-canvas .btn-canvas-label {
-	font-size: 15px;
+	font-size: 14px;
 }
 
 #settingsdiv.bulk-page #batch-content :is(label, input, select, button, p, output, em) {
-	font-size: 18px;
+	font-size: 17px;
 }
 
 #settingsdiv.bulk-page #batch-preview-status {
-	font-size: 18px !important;
+	font-size: 17px !important;
 }
 
 #batch-actions #batch-actions-title {
-	font-size: 20px;
+	font-size: 19px;
 }
 
 #batch-resize-options .batch-dimension-labels,
@@ -61,10 +68,6 @@ body,
 		line-height: 1.15;
 		height: auto;
 		min-height: 38px;
-	}
-
-	#settingsdiv p {
-		font-size: 15pt;
 	}
 
 	#settingsdiv :is(input, select, textarea, button),
