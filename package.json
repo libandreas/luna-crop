@@ -1,7 +1,7 @@
 {
 	"name": "luna-image-tools",
-	"displayName": "Local AI Image Editor / Luna Crop",
-	"description": "Crop, resize and convert images. Remove backgrounds with local AI. All offline, no uploads.",
+	"displayName": "Private Offline AI Image Editor & Background Remover",
+	"description": "Crop, resize, convert, and remove backgrounds offline with local AI. Zero uploads, completely private on your device.",
 	"keywords": [
 		"image",
 		"image editor",

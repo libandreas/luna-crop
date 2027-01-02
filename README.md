@@ -1,10 +1,16 @@
-# Local AI Image Editor / Luna Crop
+# Private Offline AI Image Editor & Background Remover
 
-Crop, resize and convert images. Remove backgrounds with local AI. All offline, no uploads.
+Crop, resize, convert, and remove backgrounds offline with local AI. Zero uploads, completely private on your device.
 
 Generate transparent images, annotate screenshots with text and arrows, and prepare PNG, JPG and WebP assets for websites, components and documentation. WebP export is free.
 
 ![Image editor inside Visual Studio Code](https://plugins.jetbrains.com/files/33049/screenshot_e500b9ea-d441-4c82-8520-c7f2a3957d8c)
+
+## Privacy & Offline AI
+
+- **Zero uploads:** Your images stay on your machine at every step.
+- **Local AI processing:** Background removal, object cleanup, and detail restoration run offline on your device.
+- **No accounts or API keys:** Use all editing tools locally without external cloud services.
 
 ## Open an Image
 
@@ -27,9 +33,9 @@ Keep everyday image work alongside your code:
 - Text extraction from images
 - Full undo and redo history for the current editing session
 
-## Move Objects with AI
+## Move and Remove Objects with AI
 
-Detect and move objects with local AI. Luna generates the area underneath, so you can rearrange your image without managing layers or opening another application.
+Detect, move, or erase objects with local AI. Luna generates the area underneath, so you can clean up or rearrange your image without managing layers or opening another application.
 
 ## Remove Background
 
@@ -68,6 +74,36 @@ The editor is designed for image assets used in HTML, CSS, JavaScript, JSX, comp
 
 - **Add to Luna Image Editor** (`luna.addImageToCanvas`): Opens the selected image in the Luna Image Editor sidebar.
 
+---
+
+## Luna Crop MCP Server
+
+Luna Crop includes a local MCP server so AI coding assistants and MCP clients can edit images directly on your machine, without running a heavy image-generation model locally or burning tokens on cloud image-gen APIs.
+
+- **Fast local image edits without image-gen overhead:** Perform targeted edits like cropping, local AI background removal, and object cleanup without the cost, token usage, or latency of generative image models.
+- **Built for batch workflows:** Process many images together quickly, whereas running batch image edits through generative image models would be slow and very expensive in tokens and API costs.
+- **Offline and private:** Runs locally through the Luna Crop desktop app with no uploads or external API keys.
+- **Background execution:** Starts automatically in the background when called by an MCP client.
+
+### Connect to Your MCP Client
+
+1. Install the **Luna Crop** desktop app.
+2. Open **Settings → AI assistants** in Luna Crop. Detected assistants (Codex, OpenCode, Claude Code, Antigravity, Cursor, VS Code) are configured automatically, and you can disconnect any of them at any time.
+
+For manual stdio setup in any MCP client, register the Luna Crop executable with the `--mcp` argument:
+
+```sh
+# Claude Code
+claude mcp add --transport stdio luna-crop -- /path/to/luna-crop --mcp
+
+# Codex
+codex mcp add luna-crop -- /path/to/luna-crop --mcp
+```
+
+For other clients, configure a local stdio server with command `/path/to/luna-crop` and arguments `["--mcp"]`.
+
+---
+
 ## Bug Reports and Issues
 https://ceres-assistant.com/web/contact.php
 
@@ -77,4 +113,4 @@ https://ceres-assistant.com/web/troubleshoot-luna.php
 
 ## Website
 
-https://ceres-assistant.com/luna-crop/
+https://libandreas.github.io/luna-crop/

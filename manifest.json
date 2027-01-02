@@ -1,9 +1,9 @@
 {
 	"manifest_version": 3,
 	"key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0VuLhJFza6DHDw66AmiZbFKSRpXlLiNlsZK0eJVp+xKQpLBIDiKHui6VoJjoLODUSP4BPa64DBCdS8/KVQjq7b6+gr3wG33KHEfYmKpXu7pyevtMIZ68E8p5wFaCH8yKrguBxps1NHOHkTPRp4H0p1scRYwQ+VN4954vNGfytduWMf3q4qA1SYEHxrg1qW8rQ4fp5qcHSOIUplQZn+Y8thvygC+ua+cSLhGLs302y/KbRPTN69F6U6ze95Q3So7Z3cJLdanHNLYuraoktoF2t/UAAIYAh/Y6UkodAdLwf3ySBQHYSh/kYBwzvbwVEXNQsuq1/OhEW7FMnOEVcc9RFwIDAQAB",
-	"name": "Local AI Image Editor & Background Remover / Luna Crop",
+	"name": "Private Offline AI Image Editor & Background Remover",
 	"version": "26.12.4",
-	"description": "Quickly crop, resize and convert photos and images before uploading. Remove backgrounds offline and drag images from the sidebar.",
+	"description": "Crop, resize, convert, and remove backgrounds offline with local AI. Zero uploads, completely private on your device.",
 	"short_name": "Luna Image Editor",
 	"homepage_url": "https://libandreas.github.io/luna-crop/",
 	"permissions": [
