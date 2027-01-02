@@ -16,6 +16,7 @@
  * Μην προσθέτεις μυστικά εδώ. Τα .env εξαιρούνται μέσω .vscodeignore/.chromeignore.
  */
 const fs = require('node:fs/promises');
+const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { createRequire } = require('node:module');
@@ -33,6 +34,114 @@ async function runVsce(cliPath, projectRoot, args) {
 			else reject(new Error(`vsce ${args[0]} failed | exitCode=${code} | signal=${signal || 'none'}`));
 		});
 	});
+}
+
+function getEditorTargets() {
+	const home = os.homedir();
+	if (process.platform === 'win32') {
+		const localAppData = process.env.LOCALAPPDATA || path.join(home, 'AppData', 'Local');
+		const programFiles = process.env.ProgramFiles || 'C:\\Program Files';
+		return [
+			{
+				name: 'VS Code',
+				command: 'code.cmd',
+				fallbacks: [
+					path.join(localAppData, 'Programs', 'Microsoft VS Code', 'bin', 'code.cmd'),
+					path.join(programFiles, 'Microsoft VS Code', 'bin', 'code.cmd')
+				]
+			},
+			{
+				name: 'RSCode',
+				command: 'rscode.cmd',
+				fallbacks: [
+					path.join(localAppData, 'Programs', 'RSCode', 'bin', 'rscode.cmd'),
+					path.join(programFiles, 'RSCode', 'bin', 'rscode.cmd')
+				]
+			}
+		];
+	}
+	if (process.platform === 'darwin') {
+		return [
+			{
+				name: 'VS Code',
+				command: 'code',
+				fallbacks: [
+					'/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code',
+					path.join(home, 'Applications', 'Visual Studio Code.app', 'Contents', 'Resources', 'app', 'bin', 'code')
+				]
+			},
+			{
+				name: 'RSCode',
+				command: 'rscode',
+				fallbacks: [
+					'/Applications/RSCode.app/Contents/Resources/app/bin/rscode',
+					path.join(home, 'Applications', 'RSCode.app', 'Contents', 'Resources', 'app', 'bin', 'rscode')
+				]
+			}
+		];
+	}
+	return [
+		{ name: 'VS Code', command: 'code', fallbacks: [] },
+		{ name: 'RSCode', command: 'rscode', fallbacks: [] }
+	];
+}
+
+function runCommand(command, args, cwd) {
+	return new Promise((resolve, reject) => {
+		const isWinCmd = process.platform === 'win32' && /\.(?:cmd|bat)$/i.test(command);
+		const executable = isWinCmd ? (process.env.ComSpec || 'cmd.exe') : command;
+		const finalArgs = isWinCmd ? ['/d', '/c', command, ...args] : args;
+		const child = spawn(executable, finalArgs, {
+			cwd,
+			stdio: 'inherit',
+			shell: false
+		});
+		child.on('error', reject);
+		child.on('exit', (code, signal) => {
+			if (code === 0) resolve();
+			else {
+				const error = new Error(`Command failed | command=${command} | exitCode=${code} | signal=${signal || 'none'}`);
+				error.exitCode = code;
+				reject(error);
+			}
+		});
+	});
+}
+
+async function resolveEditorCommand(target) {
+	const pathEntries = (process.env.PATH || '').split(path.delimiter).filter(Boolean);
+	for (const dir of pathEntries) {
+		const candidate = path.join(dir, target.command);
+		try {
+			await fs.access(candidate);
+			return candidate;
+		} catch {}
+	}
+	for (const fallback of target.fallbacks) {
+		try {
+			await fs.access(fallback);
+			return fallback;
+		} catch {}
+	}
+	return null;
+}
+
+async function installVsixLocally(outputPath, projectRoot) {
+	for (const target of getEditorTargets()) {
+		const command = await resolveEditorCommand(target);
+		if (!command) {
+			console.log(`Install skipped | editor=${target.name} | reason=CLI not found`);
+			continue;
+		}
+		try {
+			console.log(`Install | editor=${target.name} | command=${command} | package=${outputPath}`);
+			await runCommand(command, ['--install-extension', outputPath, '--force'], projectRoot);
+			console.log(`Installed | editor=${target.name} | package=${outputPath}`);
+		} catch (error) {
+			console.error(`Install failed | editor=${target.name} | reason=${error.message}`);
+			process.exitCode = 1;
+		}
+	}
 }
 
 async function main() {
@@ -88,6 +197,7 @@ async function main() {
 		'package', '--dependencies', '--allow-missing-repository', '--out', outputPath
 	]);
 	console.log(`Package saved | output=${outputPath}`);
+	await installVsixLocally(outputPath, projectRoot);
 	try {
 		console.log(`Έλεγχος καταχώρισης | extension=${extensionId}`);
 		const accessToken = await getAzureCredentialAccessToken();

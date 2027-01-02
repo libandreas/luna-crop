@@ -151,6 +151,7 @@ window.showSaveFilePicker = async (options = {}) => {
  const file = await computerFsRequest('showSaveFilePicker', {options});
  return new FileSystemFileHandle(file.name, file.path);
 };
+window.createComputerFileHandle = (name, path) => new FileSystemFileHandle(name, path);
 async function saveDirectoryHandles() {
  localStorage.setItem(ACTIVE_DIRECTORY_HANDLE_KEY, JSON.stringify(window.accessDirectories.map(({id, handle, source}) => ({id, name: handle.name, path: handle._path, source}))));
  return true;

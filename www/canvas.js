@@ -708,11 +708,28 @@ document.addEventListener('DOMContentLoaded', async function () {
 	window.saveStateToStorage = function () {
 		if (!currentImage) return;
 
+		const MAX_STORAGE_CHARS = 3.5 * 1024 * 1024;
+		const saveMinimalSnapshot = (dataUrl, width, height) => {
+			const minimalState = {
+				imageMetadata: activeImageMetadata,
+				filePath: canvasFile.path || null,
+				canvasData: dataUrl,
+				canvasWidth: width,
+				canvasHeight: height,
+				timestamp: Date.now()
+			};
+			const json = JSON.stringify(minimalState);
+			if (json.length > MAX_STORAGE_CHARS) return false;
+			localStorage.setItem('ufo-canvas-session', json);
+			return true;
+		};
+
+		let lastError = null;
 		try {
 			// Always store session state as WebP to preserve transparency and keep size small
 			const getCanvasDataURL = (quality = 0.8) => imageCanvas.toDataURL('image/webp', quality);
 
-			// Limit history to last 5 states to avoid quota issues
+			// Limit history to last 10 states to avoid quota issues
 			const maxStoredHistory = 10;
 			const recentHistory = history
 				.filter((historyState) => getHistoryStateType(historyState) === 'canvas')
@@ -722,55 +739,63 @@ document.addEventListener('DOMContentLoaded', async function () {
 			const serializedHistory = recentHistory
 				.map((historyState) => serializeHistoryState(historyState))
 				.filter(Boolean);
-			// Removed for simplicity: active tool sessions are no longer persisted as Undo states.
-			// const activeHistoryState = (
-			// 	historyIndex >= 0 &&
-			// 	getHistoryStateType(history[historyIndex]) !== 'canvas'
-			// )
-			// 	? serializeHistoryState(history[historyIndex])
-			// 	: null;
 
 			const state = {
 				imageMetadata: activeImageMetadata,
+				filePath: canvasFile.path || null,
 				canvasData: getCanvasDataURL(0.8),
 				canvasWidth: imageCanvas.width,
 				canvasHeight: imageCanvas.height,
 				history: serializedHistory,
 				historyIndex: Math.max(0, historyIndex - (history.length - recentHistory.length)),
-				// Removed for simplicity: only completed canvas history is stored.
-				// activeHistoryState,
 				timestamp: Date.now()
 			};
 
 			const stateJson = JSON.stringify(state);
-
-			// Check size before saving (localStorage limit is usually 5-10MB)
-			if (stateJson.length > 4 * 1024 * 1024) { // 4MB limit
-				// Save without history if too large
-				const minimalState = {
-					imageMetadata: activeImageMetadata,
-					canvasData: getCanvasDataURL(0.6),
-					canvasWidth: imageCanvas.width,
-					canvasHeight: imageCanvas.height,
-					timestamp: Date.now()
-				};
-				localStorage.setItem('ufo-canvas-session', JSON.stringify(minimalState));
-			} else {
+			if (stateJson.length <= MAX_STORAGE_CHARS) {
 				localStorage.setItem('ufo-canvas-session', stateJson);
+				return;
 			}
 		} catch (error) {
-			// Try to save minimal state on error
+			lastError = error;
+		}
+
+		// Progressive compression without history so large images still fit in localStorage
+		for (const quality of [0.6, 0.45, 0.3]) {
 			try {
-				const minimalState = {
-					imageMetadata: activeImageMetadata,
-					canvasData: imageCanvas.toDataURL('image/webp', 0.5),
-					canvasWidth: imageCanvas.width,
-					canvasHeight: imageCanvas.height,
-					timestamp: Date.now()
-				};
-				localStorage.setItem('ufo-canvas-session', JSON.stringify(minimalState));
-			} catch (fallbackError) {
+				if (saveMinimalSnapshot(imageCanvas.toDataURL('image/webp', quality), imageCanvas.width, imageCanvas.height)) {
+					return;
+				}
+			} catch (error) {
+				lastError = error;
 			}
+		}
+
+		// Progressive downscale fallback for very dense images
+		const maxSide = Math.max(imageCanvas.width, imageCanvas.height);
+		for (const targetMax of [1600, 1280, 960]) {
+			if (maxSide <= targetMax) continue;
+			try {
+				const scale = targetMax / maxSide;
+				const width = Math.max(1, Math.round(imageCanvas.width * scale));
+				const height = Math.max(1, Math.round(imageCanvas.height * scale));
+				const tempCanvas = document.createElement('canvas');
+				tempCanvas.width = width;
+				tempCanvas.height = height;
+				const tempCtx = tempCanvas.getContext('2d');
+				tempCtx.imageSmoothingEnabled = true;
+				tempCtx.imageSmoothingQuality = 'high';
+				tempCtx.drawImage(imageCanvas, 0, 0, width, height);
+				if (saveMinimalSnapshot(tempCanvas.toDataURL('image/webp', 0.6), width, height)) {
+					return;
+				}
+			} catch (error) {
+				lastError = error;
+			}
+		}
+
+		if (lastError) {
+			console.warn(`[Canvas] session-save-failed | error=${lastError.message}`);
 		}
 	}
 
@@ -824,6 +849,8 @@ document.addEventListener('DOMContentLoaded', async function () {
 					// Store reference to current image
 					currentImage = img;
 					activeImageMetadata = state.imageMetadata || {};
+					canvasFile = state.filePath ? { path: state.filePath } : {};
+					saveFileButton.classList.toggle('missing-path', !canvasFile.path);
 					document.getElementById('remove-metadata-button').disabled = false;
 					window.ufoPaintCurrentImage = img;
 					originalImageData = state.canvasData;
@@ -2238,12 +2265,17 @@ document.addEventListener('DOMContentLoaded', async function () {
 			clearEditingSession();
 		}
 
-		// Use original image dimensions.
-		const targetWidth = img.width;
-		const targetHeight = img.height;
+		// Cap very large imported images so the canvas stays fast and fits localStorage recovery.
+		const maxImportDimension = 2560;
+		const maxSourceDimension = Math.max(img.width, img.height);
+		const importScale = maxSourceDimension > maxImportDimension ? maxImportDimension / maxSourceDimension : 1;
+		const targetWidth = Math.max(1, Math.round(img.width * importScale));
+		const targetHeight = Math.max(1, Math.round(img.height * importScale));
 		imageCanvas.width = targetWidth;
 		imageCanvas.height = targetHeight;
 		ctx.clearRect(0, 0, imageCanvas.width, imageCanvas.height);
+		ctx.imageSmoothingEnabled = true;
+		ctx.imageSmoothingQuality = 'high';
 		ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
 
 		currentImage = img;
@@ -2780,6 +2812,12 @@ document.addEventListener('DOMContentLoaded', async function () {
 					let directory = root;
 					for (const part of parts) directory = await directory.getDirectoryHandle(part);
 					handle = await directory.getFileHandle(filename);
+				}
+			}
+			if (!saveAsFormat && !handle && target.path && typeof window.createComputerFileHandle === 'function' && getCanvasFormatFromFilename(target.path) === format) {
+				const candidate = window.createComputerFileHandle(getBaseNameFromPath(target.path) || name, target.path);
+				if (await candidate.queryPermission() === 'granted') {
+					handle = candidate;
 				}
 			}
 			if (saveAsFormat) {
