@@ -51,6 +51,16 @@ function getCanvasFormatFromFilename(filename) {
 	return null;
 }
 
+function cropCanvas(canvas, box) {
+	const context = canvas.getContext('2d');
+	const width = Math.round(box.width);
+	const height = Math.round(box.height);
+	const pixels = context.getImageData(Math.round(box.x), Math.round(box.y), width, height);
+	canvas.width = width;
+	canvas.height = height;
+	context.putImageData(pixels, 0, 0);
+}
+
 async function convertToPNG(canvas) {
 	return canvas.toDataURL('image/png');
 }
@@ -5521,20 +5531,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 			saveToHistory();
 			return;
 		}
-		// Get cropped image data
-		const imageData = ctx.getImageData(
-			Math.round(cropBox.x),
-			Math.round(cropBox.y),
-			Math.round(cropBox.width),
-			Math.round(cropBox.height)
-		);
-
-		// Resize canvas to crop dimensions
-		imageCanvas.width = Math.round(cropBox.width);
-		imageCanvas.height = Math.round(cropBox.height);
-
-		// Draw cropped image
-		ctx.putImageData(imageData, 0, 0);
+		cropCanvas(imageCanvas, cropBox);
 
 		// Save to history
 		saveToHistory();

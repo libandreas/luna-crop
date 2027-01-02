@@ -10,6 +10,17 @@ third_party/**
 desktop/**
 snap/**
 assets.go
+server.go
+bridge.go
+tools.go
+launcher.go
+agents.go
+mcp-bridge-client.js
+mcp.json
+mcp_config.json
+.mcp.json
+plugin.json
+SKILL.md
 go.mod
 go.sum
 luna-crop/**

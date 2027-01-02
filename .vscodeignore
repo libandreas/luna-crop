@@ -23,7 +23,13 @@ common/backup.mjs
 **/tests/**
 **/test-files/**
 **/tools/**
-third_party/squashfs/**
+# Desktop host and its embedded MCP client
+**/*.go
+go.mod
+go.sum
+desktop/**
+third_party/**
+mcp-bridge-client.js
 **/*.zip
 **/*.vsix
 **/.gradle/**
